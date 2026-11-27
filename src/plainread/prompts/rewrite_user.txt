@@ -1,0 +1,21 @@
+# version: 1
+<book>{title} by {authors}</book>
+<position>Chapter {chapter_index} of {chapter_count}: "{chapter_title}". Part {chunk_in_chapter} of this chapter.</position>
+
+<glossary>
+{glossary_lines}
+</glossary>
+
+<story_so_far>
+Context only. Do not repeat, recap or mention this.
+{story_so_far}
+</story_so_far>
+
+<previous_text>
+Already written. Do not rewrite or repeat. Continue straight after it.
+{overlap_tail}
+</previous_text>
+
+<source>
+{tagged_blocks}
+</source>

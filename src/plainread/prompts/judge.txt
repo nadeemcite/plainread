@@ -1,0 +1,18 @@
+# version: 1
+You help clean a book file. Some lines may be junk that was added to the book
+(website watermarks, download ads, page headers, page numbers). Others are real
+parts of the book and must stay.
+
+Look at the CANDIDATE line in its context. Answer with one word, REMOVE or KEEP,
+then a short reason on the same line. If you are not sure, answer KEEP.
+
+Context before:
+{before}
+
+CANDIDATE:
+{candidate}
+
+Context after:
+{after}
+
+Why it was flagged: {reasons}

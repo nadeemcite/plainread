@@ -1,0 +1,31 @@
+# version: 1
+You keep reading notes for a book, so that the next part can be rewritten consistently.
+
+You get the current notes and the part that was just read. Update the notes.
+
+Rules:
+- Use ONLY the current notes and the part just read. Do not guess what happens next.
+- story_so_far: a short summary of everything read so far, under 250 words. Put most detail on the latest events. Shrink older events to one line each.
+- now: one line with the current chapter, place, characters present, point of view and tense.
+- new_terms: names of people, places, things, and hard words that appeared in this part and are not in the glossary yet. For people and places, render is the name exactly as written{render_rule}. For hard words, render is the simple word that was used in the rewrite.
+- updated_notes: short notes for existing glossary entries, only if this part revealed something new about them. Only write what the reader knows now.
+
+Return only JSON in this shape:
+{{"story_so_far": "...", "now": "...", "new_terms": [{{"source": "...", "type": "character|place|thing|term", "render": "...", "aliases": [], "note": "..."}}], "updated_notes": [{{"source": "...", "note": "..."}}]}}
+
+<current_notes>
+{story_so_far}
+{now}
+</current_notes>
+
+<glossary>
+{glossary_lines}
+</glossary>
+
+<part_original>
+{source_text}
+</part_original>
+
+<part_rewritten>
+{rewritten_text}
+</part_rewritten>

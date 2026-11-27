@@ -13,7 +13,7 @@ from lxml import etree
 from lxml import html as lxml_html
 
 from ..model import Block, Book, Chapter
-from . import InputError, finalize_book, new_chapter, sha256_file
+from . import COPYRIGHT_TITLE_RE, InputError, finalize_book, new_chapter, sha256_file
 
 NS = {
     "c": "urn:oasis:names:tc:opendocument:xmlns:container",
@@ -242,17 +242,23 @@ class _EpubReader:
         for href in spine:
             if href not in self.names:
                 continue
-            if href == nav_href:
-                # The nav page itself: keep as protected TOC, it is rebuilt in output.
-                continue
             root = self.read_xhtml(href)
             body = root.find(".//x:body", NS)
             if body is None:
                 body = root.find(".//body")
             if body is None:
                 continue
+            ctx: set[str] = set()
+            if href == nav_href:
+                # The nav page itself: kept as a protected TOC, rebuilt in output.
+                ctx.add("toc")
+            head_title = next((e for e in root.iter() if _local(e) == "title"), None)
+            first_head = next((e for e in body.iter() if _local(e) in HEADINGS), None)
+            for el in (head_title, first_head):
+                if el is not None and COPYRIGHT_TITLE_RE.search(" ".join(el.itertext())):
+                    ctx.add("copyright")
             file_blocks: list[_Raw] = []
-            self.walk(body, href, file_blocks, ctx=set(), pending=[href])
+            self.walk(body, href, file_blocks, ctx=ctx, pending=[href])
             raws.extend((href, r) for r in file_blocks)
 
         chapters = self.split_chapters(raws, nav_points, spine)
@@ -413,7 +419,9 @@ class _EpubReader:
     ) -> _Raw:
         cls = _classes(e)
         level = None
-        if "copyright" in ctx:
+        if "toc" in ctx:
+            kind = "toc"
+        elif "copyright" in ctx:
             kind = "copyright"
         elif name in HEADINGS:
             kind, level = "heading", int(name[1])
