@@ -1,0 +1,42 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "plainread"
+version = "0.1.0"
+description = "Rewrite PDF and EPUB books in plain, easy English (or translate them)."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+authors = [{ name = "Nadeem Sajjad" }]
+dependencies = [
+  "typer>=0.12",
+  "rich>=13",
+  "openai>=1.30",
+  "pdfplumber>=0.11",
+  "pypdf>=4",
+  "lxml>=5",
+  "python-dotenv>=1",
+]
+
+[project.optional-dependencies]
+metrics = ["wordfreq>=3", "textstat>=0.7"]
+dev = ["pytest>=8", "reportlab>=4", "ruff>=0.5", "pillow>=10"]
+
+[project.scripts]
+plainread = "plainread.cli:app"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/plainread"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501", "B008"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
