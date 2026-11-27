@@ -63,6 +63,8 @@ class Book:
     chapters: list[Chapter]
     source_format: str
     source_sha256: str
+    # Reader notes for the cleanup report (e.g. tiny images skipped).
+    reader_log: list[dict] = field(default_factory=list)
 
     def all_blocks(self):
         for ch in self.chapters:
@@ -101,6 +103,7 @@ class Book:
             chapters=chapters,
             source_format=d["source_format"],
             source_sha256=d["source_sha256"],
+            reader_log=list(d.get("reader_log", [])),
         )
 
     def save(self, path: Path) -> None:

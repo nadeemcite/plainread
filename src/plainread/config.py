@@ -104,7 +104,10 @@ class Settings:
     def require_api(self) -> None:
         missing = [
             name
-            for name, val in (("PLAINREAD_BASE_URL", self.base_url), ("PLAINREAD_API_KEY", self.api_key))
+            for name, val in (
+                ("PLAINREAD_BASE_URL", self.base_url),
+                ("PLAINREAD_API_KEY", self.api_key),
+            )
             if not val
         ]
         if missing:
