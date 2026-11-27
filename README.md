@@ -1,1 +1,174 @@
 # Plainread
+
+Turn any book you own into easy English (or another language), chapter by chapter, without losing the story.
+
+## Who it's for
+
+English learners, people who read English as a second or third language, young readers, and anyone who gives up on books because of hard words, long sentences and old-fashioned phrasing.
+
+## What it does
+
+Plainread reads a PDF or EPUB and writes the same book again: same story, same characters, same chapters, in simple words.
+
+**Before** (A Christmas Carol, Charles Dickens, 1843):
+
+> Oh! But he was a tight-fisted hand at the grindstone, Scrooge! a squeezing, wrenching, grasping, scraping, clutching, covetous, old sinner! Hard and sharp as flint, from which no steel had ever struck out generous fire.
+
+**After, level B1** (hand-written example of the target style; replace it with real output after your first `--sample` run):
+
+> Oh! Scrooge held on tightly to his money! He was a greedy old man who squeezed and grabbed and never let go. He was as hard and sharp as a stone. Nothing could make him warm or kind.
+
+The pipeline:
+
+- **Read** the PDF or EPUB into one book model (chapters, paragraphs, headings, images).
+- **Clean** out junk added by download sites: watermarks, promos, running headers and footers, page numbers.
+- **Split** the book into chunks along chapters and paragraphs.
+- **Rewrite** each chunk in order with a local or hosted model, carrying a short memory and a glossary forward.
+- **Check** every chunk (nothing missing, nothing repeated, no recaps) and **write** a new EPUB, plus Markdown or HTML.
+
+## What it keeps and what it cleans
+
+**Kept:** cover, title page, table of contents (rebuilt so it works), chapters, headings, images, captions, epigraphs, copyright pages (copied as they are), the author's preface and notes.
+
+**Cleaned:** `oceanofpdf.com`-style watermarks, "Download more free ebooks at ..." promos, running headers and footers, page numbers, scanner noise, injected promo pages.
+
+When Plainread is unsure, it keeps the text. Every removal is listed in `cleanup_report.md` and `cleanup_report.json`. Run `plainread clean book.pdf --dry-run` to see the report before anything changes.
+
+## Install
+
+Python 3.11 or newer.
+
+```bash
+pip install .
+# or, for development
+pip install -e ".[dev,metrics]"
+```
+
+## Set up a model
+
+Plainread works with any OpenAI-compatible API. Nothing about the model is hard-coded. Copy `.env.example` to `.env` and fill it in. `.env` is in `.gitignore`; never commit it.
+
+| Variable | Required | Default |
+|---|---|---|
+| `PLAINREAD_BASE_URL` | yes | |
+| `PLAINREAD_API_KEY` | yes (any non-empty string for local servers) | |
+| `PLAINREAD_MODEL` | no | `gemma4:31b` |
+| `PLAINREAD_JUDGE_MODEL` | no | same as the model; used for memory updates and the cleanup judge |
+| `PLAINREAD_CONTEXT_TOKENS` | no | `32768` |
+| `PLAINREAD_TEMPERATURE` | no | `0.3` |
+| `PLAINREAD_TIMEOUT` | no | `300` seconds |
+| `PLAINREAD_RPM` | no | `0` (no limit) |
+| `PLAINREAD_PRICE_IN` / `PLAINREAD_PRICE_OUT` | no | `0` (price per 1M tokens, for the estimate) |
+
+**Ollama** (local):
+
+```dotenv
+PLAINREAD_BASE_URL=http://localhost:11434/v1
+PLAINREAD_API_KEY=ollama
+PLAINREAD_MODEL=gemma4:31b
+```
+
+**LM Studio** (local): `PLAINREAD_BASE_URL=http://localhost:1234/v1`, any key, and the model name LM Studio shows.
+
+**A hosted OpenAI-compatible API** (OpenRouter, vLLM on a server, and so on): set its base URL, your key, its model name, and `PLAINREAD_PRICE_IN` / `PLAINREAD_PRICE_OUT` so the cost estimate is real.
+
+A model around 30B parameters gives good results. Smaller models are faster but drop more detail. Plainread checks every chunk and repairs or flags the ones that go wrong.
+
+The API key is never printed, logged, or written to checkpoints or output files. The base URL is not written to output files either.
+
+## Usage
+
+Try a few chunks first and read them:
+
+```bash
+plainread convert book.epub -o out/ --sample 3
+```
+
+Then the whole book:
+
+```bash
+plainread convert book.epub -o out/ --level B1
+plainread convert book.pdf -o out/ --level A2 --lang hi --format epub,md
+plainread clean book.pdf --dry-run          # cleanup report only
+plainread estimate book.epub --level B1     # chunks, tokens, time, cost; no model calls
+plainread convert book.epub -o out/ --resume
+```
+
+Useful `convert` flags: `--format epub,md,html,pdf`, `--max-chunk-tokens 1500`, `--dry-run`, `--resume`, `--restart`, `--sample N`, `--llm-judge`, `--blocklist FILE`, `--keep-all`, `--verse keep|rewrite|both`, `--model`, `--rpm`, `--work-dir`, `--yes`, `--verbose`.
+
+Output folder:
+
+```
+out/
+  <Title> (Plainread B1).epub
+  <Title> (Plainread B1).md
+  images/                       # for the Markdown file
+  cleanup_report.md / .json
+  run_report.md                 # tokens, time, repairs, chunks that need review
+```
+
+PDF output is optional. It uses `weasyprint` or `pandoc` if you have one of them; otherwise Plainread says so and skips it. EPUB reads better on phones and e-readers anyway.
+
+Exit codes: `0` done, `1` bad input, `2` config error, `3` the API failed (progress is saved, use `--resume`), `4` done but some chunks need review, `130` stopped with Ctrl+C.
+
+## Reading levels
+
+- **A2**: very simple. The most common 1,500 words, short sentences of 8 to 12 words, hard words explained the first time.
+- **B1** (default): simple. The most common 3,000 words, sentences of 10 to 16 words, idioms replaced with plain words.
+- **B2**: easier, but some richer words stay when the meaning is clear. Sentences up to about 20 words, and more of the author's style.
+
+## Translation
+
+Add `--lang` with a language code: `hi` (Hindi), `ur`, `bn`, `vi`, `th`, `id`, `es`, `fr`, `de`, `pt`, `ar`, `zh`, `ja`, `ko`, and others. The same pipeline runs. Names get one spelling in the target language, chosen the first time and kept after that.
+
+Translation quality depends a lot on the model, and some models handle some languages poorly. Run `--sample 3` first and read the result before running the whole book.
+
+## Resume, time and cost
+
+Before a run, Plainread prints an estimate of chunks, model calls, tokens, time and cost, and asks before it starts (`--yes` skips the question). After the first 3 chunks it prints a better time estimate from the measured speed.
+
+Each finished chunk is saved in `.plainread/` next to the output folder. If the run stops (crash, Ctrl+C, API down), run the same command with `--resume`: finished chunks are not sent to the model again. If you change the model, level, language or prompts, a new checkpoint folder is used.
+
+## How continuity works
+
+- **Story so far:** a short summary of what already happened, updated after each chunk. It is context only; the model is told never to repeat it.
+- **Glossary:** names, places and hard words with the simple word chosen for them. Names never change, and a hard word gets the same simple word every time.
+- **Overlap:** the last 2 or 3 rewritten sentences go into the next prompt as "already written, do not repeat", so the text flows across chunk edges.
+- **No spoilers:** the model only ever sees text that was already read. There is no look-ahead pass, and the tests check that no prompt contains text from a later chunk.
+
+## Limits
+
+- No OCR. Scanned PDFs without a text layer are rejected; run `ocrmypdf input.pdf output.pdf` first.
+- No DRM removal. DRM-protected EPUBs are refused.
+- MOBI, AZW, DOCX and other formats are not read. Convert them to EPUB with Calibre first.
+- The output is reflowable text, not a copy of the PDF page layout.
+- Much of the author's style is lost in simple English. Every output book has a "this is not the original text" notice page.
+
+## Copyright
+
+Use Plainread only on books you own or have the right to adapt, or on public-domain books. A simplified version is a derivative work. Keep it for your own personal reading, and do not share or sell it unless the book is public domain or you have permission.
+
+Plainread does not remove DRM and will refuse DRM-protected files.
+
+Watermark cleanup is for junk added by download sites to files you already have the right to read. It is not a way to strip a publisher's or author's rights notice. This is also why copyright pages are protected and copied as they are.
+
+The repository ships no copyrighted text. Test fixtures are public domain (Project Gutenberg) or generated from public-domain text.
+
+## Development
+
+```bash
+pip install -e ".[dev,metrics]"
+pytest                      # all tests use a fake model; no network
+ruff check . && ruff format --check .
+python tests/fixtures/make_fixtures.py    # rebuild synthetic PDF/EPUB fixtures
+pytest --update-golden      # only when a change to cleanup or chunking output is intended
+PLAINREAD_LIVE_TEST=1 pytest tests/test_live.py -s   # real model, uses your .env
+```
+
+`tests/fakes.py` has `FakeLLM`, which has the same interface as the real client and can drop tags, repeat the overlap, add recap phrases, crash mid-run, or raise context-too-long errors.
+
+Dependencies are MIT, BSD or Apache licensed. AGPL libraries (PyMuPDF, EbookLib) are not used.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

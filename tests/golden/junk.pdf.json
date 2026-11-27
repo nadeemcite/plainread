@@ -30,7 +30,7 @@
    "chapter_title": "STAVE ONE.",
    "chunk_in_chapter": 1,
    "index": 2,
-   "tokens": 1245
+   "tokens": 1304
   },
   {
    "block_ids": [
@@ -53,7 +53,7 @@
    "chapter_title": "STAVE ONE.",
    "chunk_in_chapter": 2,
    "index": 3,
-   "tokens": 973
+   "tokens": 997
   },
   {
    "block_ids": [
@@ -73,7 +73,7 @@
    "chapter_title": "STAVE TWO.",
    "chunk_in_chapter": 1,
    "index": 4,
-   "tokens": 787
+   "tokens": 795
   }
  ],
  "cleanup_report": {

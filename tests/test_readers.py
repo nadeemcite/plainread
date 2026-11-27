@@ -1,4 +1,5 @@
 import copy
+import re
 
 import pytest
 
@@ -116,6 +117,9 @@ def test_pdf_paragraphs_joined(junk_pdf_book):
         assert not x.text[0].islower(), x.text[:60]
     # Lines inside a paragraph are kept for normalize to join.
     assert any("\n" in x.text for x in body)
+    # Justified lines must not fuse words together.
+    for x in body:
+        assert not re.search(r"[A-Za-z]{25,}", x.text), x.text[:80]
 
 
 def test_pdf_header_footer_zones(junk_pdf_book):

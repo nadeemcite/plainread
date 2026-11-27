@@ -91,7 +91,11 @@ def _load_pages(path: Path) -> list[PageInfo]:
         if getattr(pdf.doc, "encryption", None) and not pdf.pages:
             raise InputError("This PDF is encrypted. Plainread does not remove DRM.")
         for i, pg in enumerate(pdf.pages):
-            words = pg.extract_words(extra_attrs=["size", "fontname"], keep_blank_chars=False)
+            # Justified text often has no space glyphs and word gaps under 3pt, so the
+            # default x_tolerance fuses words. A size-relative tolerance keeps them apart.
+            words = pg.extract_words(
+                extra_attrs=["size", "fontname"], keep_blank_chars=False, x_tolerance_ratio=0.15
+            )
             info = PageInfo(i, float(pg.width), float(pg.height), words=len(words))
             info.lines = _group_lines(words, i)
             info.images = [
