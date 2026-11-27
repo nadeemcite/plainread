@@ -43,8 +43,18 @@ Changes from PLAN.md and why.
 - The installed `openai` package is 3.x, which uses `httpx2`. `llm.py` only uses the exception class names, which are the same in 1.x and 3.x. `tests/test_llm.py` imports `httpx2` and falls back to `httpx`.
 - The existing local `.env` uses `OPENAI_API_BASE_URL` and `OPENAI_API_KEY`, not the `PLAINREAD_*` names in the plan. I kept the plan's names. The live run (M6) has not happened yet; see "Not done yet".
 
+## Model acceptance evals (added after the plan, on request)
+
+- `plainread eval` runs 10 public-domain passages (4 books, levels A2/B1/B2, 3 with earlier-chapter context) through the real `Rewriter` (same prompts, checks, one repair, memory update) and scores them with deterministic checks. Acceptance bar: 92% (`--min-accuracy` / `PLAINREAD_EVAL_MIN_ACCURACY`). Exit 5 when not accepted.
+- Source text in `src/plainread/evals/cases.json` is copied by `tools/build_eval_cases.py`, never retyped. Facts, names, numbers and spoiler lists are hand-written there. `gold.json` holds hand-written correct simplifications.
+- **Accuracy is the average of the five category scores**, not the raw share of checks. With raw counting, copying the source unchanged scored ~94%, because meaning and safety checks outnumber level checks. With equal categories, plus "simpler than the source" and "really rewritten" checks, copying scores 83.7% (no continuity) and gold scores 100%. `--self-test` and `tests/test_evals.py` keep both true.
+- No model-as-judge: checks are deterministic so results are comparable between users and not circular (a model grading itself).
+- Two checks were fixed after the first real run because they were unfair, not to raise the score: a Holmes fact only accepted the plural "women" (the model wrote "any other woman"), and "must be rewritten" fired on a B2 paragraph that was already at B2 level. The self-test was rerun after each fix.
+- **Result, gemma4:31b, 2026-11-27:** run 1: 99.5%. `--repeats 3`: 99.7% (2 of 750 checks failed, both a real miss: rare words 7.1% against a 7% cap in one run of carol-marley-dead). Each case took 2-4 s.
+- Not covered yet: translation (`--lang`), verse, and whole-book continuity across many chunks.
+
 ## Not done yet
 
-- **M6 live run against the real model** has not been done, so prompt wording and check thresholds are not tuned on real output. The README "after" sample is hand-written and labelled as such.
+- **Full-book live run:** the evals ran on the real model, but no full `convert` of a book has. The README "after" sample is hand-written and labelled as such.
 - `epubcheck` is not installed here; its optional test skips.
 - Opening the fake-model EPUB in Calibre or Apple Books by hand (M5) has not been done.

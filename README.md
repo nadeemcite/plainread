@@ -76,6 +76,46 @@ A model around 30B parameters gives good results. Smaller models are faster but 
 
 The API key is never printed, logged, or written to checkpoints or output files. The base URL is not written to output files either.
 
+## Test your model first (evals)
+
+Before you trust a model with a whole book, run the evals:
+
+```bash
+pip install ".[metrics]"     # the evals need wordfreq and textstat
+plainread eval
+```
+
+The command rewrites 10 fixed passages from four public-domain books (A Christmas Carol, Pride and Prejudice, Alice in Wonderland, Sherlock Holmes) at levels A2, B1 and B2. It uses your model and the same prompts, checks and repair step as `convert`. Then it scores every output and prints an accuracy percentage:
+
+Real result for `gemma4:31b`, 3 runs of every case (`plainread eval --repeats 3`):
+
+```
+  completeness  60/60 (100%)
+  meaning       384/384 (100%)
+  level         154/156 (99%)
+  safety        99/99 (100%)
+  continuity    30/30 (100%)
+Accuracy: 99.7% (bar 92%): ACCEPTED
+```
+
+**Accept a model only if it reaches 92% or more.** That is this project's bar, and `gemma4:31b` meets it. Exit code `0` means accepted, `5` means not.
+
+The five categories weigh the same, and accuracy is their average:
+
+| Category | What it checks |
+|---|---|
+| completeness | every paragraph came back, and Plainread's own checks passed (after at most one repair) |
+| meaning | hand-written facts for each passage, plus names, numbers and dialogue, are still there |
+| level | sentence length, rare-word rate and readability meet the level, the text got simpler than the source, and every longer paragraph was really rewritten |
+| safety | no spoilers or made-up names, no recap phrases, no "Here is the rewritten text", no repeat of the previous text |
+| continuity | the memory update returned valid notes and kept every name |
+
+All checks are deterministic (no model judges another model), so two people testing the same model get comparable numbers. The eval is checked too: `plainread eval --self-test` scores hand-written correct answers (they must get 100%) and the unchanged source text (it must stay well under the bar, because copying a book is not simplifying it).
+
+Useful flags: `--repeats 3` (models vary from run to run, so a fair bar uses several runs), `--jobs 2`, `--cases alice-tired,pride-opening`, `--min-accuracy 95` (or set `PLAINREAD_EVAL_MIN_ACCURACY`), `--model`. The report is written to `plainread-eval/<model>/eval_report.md` and includes every output next to its source. Read a few: the checks cannot judge style.
+
+Translation is not covered by the evals yet. If you use `--lang`, read a `--sample 3` run yourself.
+
 ## Usage
 
 Try a few chunks first and read them:

@@ -273,5 +273,105 @@ def estimate(
     _say(make_estimate(prep.book, prep.chunks, s, prep.raw).text())
 
 
+EXIT_EVAL_FAILED = 5
+
+
+@app.command("eval")
+def eval_cmd(
+    out: Path | None = typer.Option(None, "-o", "--out", help="Report folder"),
+    min_accuracy: float | None = typer.Option(
+        None,
+        "--min-accuracy",
+        help="Acceptance bar in percent (env PLAINREAD_EVAL_MIN_ACCURACY, default 92)",
+    ),
+    cases: str | None = typer.Option(
+        None, "--cases", help="Comma-separated case ids (default: all)"
+    ),
+    repeats: int = typer.Option(
+        1, "--repeats", help="Run every case N times (models are not deterministic)"
+    ),
+    jobs: int = typer.Option(1, "--jobs", help="Cases to run at the same time"),
+    model: str | None = typer.Option(None, "--model", help="Override PLAINREAD_MODEL"),
+    self_test: bool = typer.Option(
+        False, "--self-test", help="Check the eval itself, no model calls"
+    ),
+    verbose: bool = typer.Option(False, "--verbose"),
+) -> None:
+    """Test a model against the built-in evals and get an accuracy percentage.
+
+    Exit code 0 when accuracy reaches the bar, 5 when it does not.
+    """
+    import os
+
+    from . import evals
+
+    if self_test:
+        try:
+            res = evals.self_test()
+        except evals.EvalSetupError as e:
+            _fail(EXIT_CONFIG, str(e))
+        for label, r in res.items():
+            _say(f"{label:17} {r.accuracy:5.1f}%  ({r.passed}/{r.total} checks)")
+        ok = (
+            res["gold"].accuracy == 100.0
+            and res["source_unchanged"].accuracy < evals.DEFAULT_MIN_ACCURACY
+        )
+        _say("Eval self-test: OK" if ok else "[red]Eval self-test: FAILED[/red]")
+        raise typer.Exit(0 if ok else 1)
+
+    s = _settings(model=model)
+    _logging(verbose, s)
+    try:
+        s.require_api()
+    except ConfigError as e:
+        _fail(EXIT_CONFIG, str(e))
+    if min_accuracy is None:
+        try:
+            min_accuracy = float(
+                os.environ.get("PLAINREAD_EVAL_MIN_ACCURACY") or evals.DEFAULT_MIN_ACCURACY
+            )
+        except ValueError:
+            _fail(EXIT_CONFIG, "PLAINREAD_EVAL_MIN_ACCURACY must be a number")
+    if repeats < 1 or jobs < 1:
+        _fail(EXIT_CONFIG, "--repeats and --jobs must be 1 or more")
+    ids = [c.strip() for c in cases.split(",")] if cases else None
+    llm = LLMClient(s)
+    try:
+        llm.check()
+    except LLMRejected as e:
+        _fail(EXIT_CONFIG, str(e))
+    except LLMError as e:
+        _fail(EXIT_API, str(e))
+
+    def on_case(r):
+        mark = "[green]ok[/green]" if r.passed == r.total else "[yellow]--[/yellow]"
+        _say(
+            f"{mark} {r.case_id} ({r.level}, run {r.repeat}): {r.passed}/{r.total} checks, {r.seconds:.0f}s"
+        )
+
+    try:
+        result = evals.run_evals(
+            s, llm, ids, repeats=repeats, jobs=jobs, min_accuracy=min_accuracy, on_case=on_case
+        )
+    except evals.EvalSetupError as e:
+        _fail(EXIT_CONFIG, str(e))
+    except LLMRejected as e:
+        _fail(EXIT_CONFIG, str(e))
+    out_dir = out or Path("plainread-eval") / safe_slug(s.model)
+    md, js = evals.write_report(result, out_dir)
+    for cat, (p, t) in result.by_category().items():
+        _say(f"  {cat:13} {p}/{t} ({100 * p / t:.0f}%)")
+    verdict = "[green]ACCEPTED[/green]" if result.accepted else "[red]NOT ACCEPTED[/red]"
+    _say(f"Accuracy: {result.accuracy:.1f}% (bar {min_accuracy:g}%): {verdict}")
+    _say(f"Wrote {md}\nWrote {js}")
+    raise typer.Exit(0 if result.accepted else EXIT_EVAL_FAILED)
+
+
+def safe_slug(text: str) -> str:
+    from .model import slugify
+
+    return slugify(text)
+
+
 if __name__ == "__main__":
     app()

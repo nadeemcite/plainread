@@ -1,0 +1,50 @@
+{
+ "note": "Hand-written reference simplifications. Used to prove every eval check can be passed (a correct answer must score 100%). Not shown to the model.",
+ "cases": {
+  "carol-marley-dead": [
+   "Marley was dead. This is where we must begin. There is no doubt at all about it. The priest, the clerk, the man from the funeral company and the chief mourner all signed the paper for his burial. Scrooge signed it too. In business, people trusted Scrooge's name for anything. Old Marley was completely dead."
+  ],
+  "carol-scrooge-knew": [
+   "Did Scrooge know that he was dead? Of course he did. How could he not know? Scrooge and Marley were business partners for many years. After Marley died, Scrooge was the only person who looked after his money and things. He was also his only friend and the only person who mourned him. But Scrooge was not very sad about it. On the day of the funeral, he still did good business. He marked the day by making a cheap deal."
+  ],
+  "carol-tight-fisted": [
+   "Oh! Scrooge was very mean with his money. He held on to every coin. He was a greedy old sinner. He was hard and sharp like a stone. Nothing could make him kind or warm. He kept his secrets and lived alone, like an oyster in its shell. The cold inside him froze his old face. It made his nose sharp and his face thin. It made him walk in a stiff way. His eyes were red and his thin lips were blue. You could hear the cold in his hard voice. There was white frost on his head, his eyebrows and his chin. He took his cold with him everywhere. His office was cold even on the hottest summer days. And it was not one bit warmer at Christmas."
+  ],
+  "carol-christmas-eve": [
+   "It was Christmas Eve, the best day of the whole year. Old Scrooge sat working hard in his office. The weather was cold and bitter, and it was foggy too. He could hear the people in the yard outside. They breathed hard as they walked up and down. They hit their chests with their hands and stamped their feet on the stones to keep warm. The city clocks had only just struck three. But it was already quite dark, because it had not been light all day. Candles were burning in the windows of the offices nearby. They looked like red marks in the thick brown air. The fog came in through every crack and keyhole. Outside, it was so thick that the houses across the narrow yard looked like ghosts. The dark cloud of fog came down and covered everything. It looked as if Nature lived close by and was making a huge pot of it."
+  ],
+  "carol-nephew-humbug": [
+   "“Merry Christmas, uncle! God save you!” cried a happy voice. It was the voice of Scrooge’s nephew. He came so quickly that Scrooge did not hear him coming.",
+   "“Bah!” said Scrooge. “Humbug!”",
+   "Scrooge’s nephew had walked very fast through the fog and frost. Now he was warm all over. His face was red and handsome. His eyes were shining, and his breath came out like smoke."
+  ],
+  "pride-opening": [
+   "Everyone agrees that a rich single man must want a wife.",
+   "When such a man first moves to a new area, people may know little about his feelings or ideas. But the families who live nearby are very sure of this truth. They think that he should marry one of their daughters.",
+   "“My dear Mr. Bennet,” his wife said to him one day, “have you heard that someone has rented Netherfield Park at last?”",
+   "Mr. Bennet said that he had not.",
+   "“But it is true,” she said. “Mrs. Long has just been here, and she told me everything about it.”",
+   "Mr. Bennet did not answer.",
+   "“Don’t you want to know who has rented it?” his wife cried. She could not wait.",
+   "“You want to tell me, and I don’t mind hearing it.”"
+  ],
+  "pride-bingley": [
+   "“Well, my dear, Mrs. Long says that a rich young man from the north of England has taken Netherfield. He came on Monday in a carriage pulled by four horses to see the place. He liked it so much that he agreed with Mr. Morris straight away. He will move in before Michaelmas, at the end of September, and some of his servants will be in the house by the end of next week.”",
+   "“What is his name?”",
+   "“Bingley.”",
+   "“Is he married or single?”",
+   "“Oh, single, my dear, of course! He is a single man with a large fortune of four or five thousand pounds a year. What a fine thing for our girls!”"
+  ],
+  "alice-tired": [
+   "Alice was sitting on the river bank next to her sister. She was getting very tired of it. She had nothing to do. Once or twice she looked at the book her sister was reading. But it had no pictures and no conversations in it. “What is the use of a book,” Alice thought, “without pictures or conversations?”",
+   "She was thinking about making a daisy chain. The day was hot, and it made her feel sleepy and slow. Was it worth the trouble to get up and pick the daisies? Then suddenly a White Rabbit with pink eyes ran close by her."
+  ],
+  "alice-down-the-hole": [
+   "This was not very strange. Alice did not think it was very odd to hear the Rabbit say to itself, “Oh dear! Oh dear! I shall be late!” Later, when she thought about it, she knew she should have wondered about it. But at the time, it all seemed quite natural. Then the Rabbit took a watch out of its waistcoat pocket. It looked at the watch and then hurried on. At that moment Alice jumped to her feet. She had never seen a rabbit with a waistcoat pocket before, or with a watch to take out of it. She was burning with curiosity. She ran across the field after it. She was just in time to see it go down a large rabbit hole under the hedge.",
+   "A moment later, Alice went down the hole after it. She never once thought about how she would get out again."
+  ],
+  "holmes-the-woman": [
+   "To Sherlock Holmes, she is always the woman. I have rarely heard him call her by any other name. In his eyes, she is greater than all other women. It was not that he felt anything like love for Irene Adler. He hated all emotions, and love most of all, because his mind was cold, exact and perfectly balanced. I believe he was the most perfect machine for thinking and observing that the world has ever seen. But as a lover, he would have been in the wrong place. He never spoke about softer feelings without a joke or a sneer. For an observer, these feelings were useful things, because they showed what lay behind people’s actions. But for a trained thinker like him, letting such feelings into his own careful mind would bring in a distraction. It could make him doubt all his results. Dirt in a delicate instrument, or a crack in one of his powerful lenses, would disturb him less than a strong emotion. And yet there was one woman for him, and that woman was the late Irene Adler, who had a doubtful reputation."
+  ]
+ }
+}
