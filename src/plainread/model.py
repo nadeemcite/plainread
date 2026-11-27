@@ -51,6 +51,8 @@ class Chapter:
     blocks: list[Block] = field(default_factory=list)
     is_front_matter: bool = False
     is_back_matter: bool = False
+    # Set after rewriting: the source title, shown under the rewritten one.
+    original_title: str | None = None
 
 
 @dataclass
@@ -91,6 +93,7 @@ class Book:
                 blocks=[Block(**b) for b in c["blocks"]],
                 is_front_matter=c.get("is_front_matter", False),
                 is_back_matter=c.get("is_back_matter", False),
+                original_title=c.get("original_title"),
             )
             for c in d["chapters"]
         ]

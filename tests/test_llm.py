@@ -1,0 +1,121 @@
+from types import SimpleNamespace
+
+import openai
+import pytest
+
+try:  # openai 3.x uses httpx2, older versions use httpx
+    import httpx2 as httpx
+except ImportError:  # pragma: no cover
+    import httpx
+
+from plainread.config import load_settings
+from plainread.llm import ContextTooLong, LLMClient, LLMError, LLMRejected, RateLimiter
+
+REQ = httpx.Request("POST", "http://localhost/v1/chat/completions")
+
+
+def _resp(status, headers=None):
+    return httpx.Response(status, request=REQ, headers=headers or {})
+
+
+def ok(text="hi"):
+    return SimpleNamespace(
+        choices=[SimpleNamespace(message=SimpleNamespace(content=text), finish_reason="stop")],
+        usage=SimpleNamespace(prompt_tokens=5, completion_tokens=2),
+    )
+
+
+class FakeOpenAI:
+    def __init__(self, effects):
+        self.effects = list(effects)
+        self.kwargs = []
+        self.chat = SimpleNamespace(completions=SimpleNamespace(create=self.create))
+
+    def create(self, **kw):
+        self.kwargs.append(kw)
+        e = self.effects.pop(0)
+        if isinstance(e, Exception):
+            raise e
+        return e
+
+
+def client(effects, **env):
+    s = load_settings(
+        env={"PLAINREAD_BASE_URL": "http://localhost/v1", "PLAINREAD_API_KEY": "k", **env}
+    )
+    sleeps = []
+    c = LLMClient(s, client=FakeOpenAI(effects), sleep=sleeps.append)
+    return c, sleeps
+
+
+def test_retry_429_twice_then_ok():
+    rl = openai.RateLimitError("slow down", response=_resp(429, {"retry-after": "7"}), body=None)
+    c, sleeps = client([rl, rl, ok("<think>x</think> done")])
+    text, usage = c.chat([{"role": "user", "content": "x"}])
+    assert text == "done"
+    assert len(sleeps) == 2 and sleeps[0] >= 7  # Retry-After respected
+    assert usage["prompt_tokens"] == 5
+
+
+def test_backoff_and_give_up():
+    err = openai.APIConnectionError(request=REQ)
+    c, sleeps = client([err] * 6)
+    with pytest.raises(LLMError):
+        c.chat([{"role": "user", "content": "x"}])
+    assert [int(s) for s in sleeps] == [2, 4, 8, 16, 32]
+
+
+def test_no_retry_on_401_404():
+    e401 = openai.AuthenticationError("bad key", response=_resp(401), body=None)
+    c, sleeps = client([e401])
+    with pytest.raises(LLMRejected, match="PLAINREAD_API_KEY"):
+        c.chat([{"role": "user", "content": "x"}])
+    assert sleeps == []
+    e404 = openai.NotFoundError("no model", response=_resp(404), body=None)
+    c, _ = client([e404])
+    with pytest.raises(LLMRejected, match="PLAINREAD_MODEL"):
+        c.chat([{"role": "user", "content": "x"}], model="nope")
+
+
+def test_context_too_long():
+    e = openai.BadRequestError(
+        "err",
+        response=_resp(400),
+        body={"error": {"message": "This model's maximum context length is 8192 tokens"}},
+    )
+    c, _ = client([e])
+    with pytest.raises(ContextTooLong):
+        c.chat([{"role": "user", "content": "x"}])
+
+
+def test_json_mode_fallback():
+    e = openai.BadRequestError(
+        "err", response=_resp(400), body={"error": {"message": "response_format is not supported"}}
+    )
+    c, _ = client([e, ok("{}")])
+    c.chat([{"role": "user", "content": "x"}], json_mode=True)
+    assert "response_format" in c.client.kwargs[0] and "response_format" not in c.client.kwargs[1]
+    assert c.supports_json is False
+
+
+def test_rate_limiter():
+    t = [0.0]
+    slept = []
+
+    def sleep(d):
+        slept.append(d)
+        t[0] += d
+
+    rl = RateLimiter(2, clock=lambda: t[0], sleep=sleep)
+    for _ in range(4):
+        rl.acquire()
+    assert sum(slept) >= 59  # 2 per minute: the 3rd and 4th wait
+
+
+def test_key_not_logged(caplog):
+    import logging
+
+    caplog.set_level(logging.DEBUG)
+    c, _ = client([ok()], PLAINREAD_API_KEY="sk-hidden-42")
+    c.chat([{"role": "user", "content": "x"}])
+    assert "sk-hidden-42" not in caplog.text
