@@ -1,0 +1,396 @@
+{
+ "chunks": [
+  {
+   "block_ids": [
+    "c02-b0003"
+   ],
+   "chapter_id": "c02",
+   "chapter_index": 2,
+   "chapter_title": "A CHRISTMAS CAROL",
+   "chunk_in_chapter": 1,
+   "index": 1,
+   "tokens": 11
+  },
+  {
+   "block_ids": [
+    "c03-b0001",
+    "c03-b0002",
+    "c03-b0003",
+    "c03-b0004",
+    "c03-b0005",
+    "c03-b0006",
+    "c03-b0010",
+    "c03-b0011",
+    "c03-b0012",
+    "c03-b0013",
+    "c03-b0014"
+   ],
+   "chapter_id": "c03",
+   "chapter_index": 3,
+   "chapter_title": "STAVE ONE.",
+   "chunk_in_chapter": 1,
+   "index": 2,
+   "tokens": 1245
+  },
+  {
+   "block_ids": [
+    "c03-b0015",
+    "c03-b0019",
+    "c03-b0020",
+    "c03-b0021",
+    "c03-b0022",
+    "c03-b0023",
+    "c03-b0024",
+    "c03-b0025",
+    "c03-b0026",
+    "c03-b0027",
+    "c03-b0031",
+    "c03-b0032",
+    "c03-b0033"
+   ],
+   "chapter_id": "c03",
+   "chapter_index": 3,
+   "chapter_title": "STAVE ONE.",
+   "chunk_in_chapter": 2,
+   "index": 3,
+   "tokens": 973
+  },
+  {
+   "block_ids": [
+    "c04-b0001",
+    "c04-b0002",
+    "c04-b0003",
+    "c04-b0004",
+    "c04-b0005",
+    "c04-b0006",
+    "c04-b0007",
+    "c04-b0008",
+    "c04-b0012",
+    "c04-b0013"
+   ],
+   "chapter_id": "c04",
+   "chapter_index": 4,
+   "chapter_title": "STAVE TWO.",
+   "chunk_in_chapter": 1,
+   "index": 4,
+   "tokens": 787
+  }
+ ],
+ "cleanup_report": {
+  "items": [
+   {
+    "action": "protected_kept",
+    "block_id": "c02-b0001",
+    "judge_reason": null,
+    "location": "page 2",
+    "reasons": [
+     "repeated_line (70% of pages)"
+    ],
+    "rule": "repeated_line (70% of pages)",
+    "score": 0.85,
+    "text": "A CHRISTMAS CAROL"
+   },
+   {
+    "action": "removed",
+    "block_id": "c02-b0005",
+    "judge_reason": null,
+    "location": "page 4 (header)",
+    "reasons": [
+     "repeated_line (60% of pages)"
+    ],
+    "rule": "repeated_line (60% of pages)",
+    "score": 0.9,
+    "text": "A CHRISTMAS CAROL"
+   },
+   {
+    "action": "removed",
+    "block_id": "c03-b0007",
+    "judge_reason": null,
+    "location": "page 4 (footer)",
+    "reasons": [
+     "repeated_line (50% of pages)",
+     "page_number"
+    ],
+    "rule": "page_number",
+    "score": 0.95,
+    "text": "4"
+   },
+   {
+    "action": "removed",
+    "block_id": "c03-b0008",
+    "judge_reason": null,
+    "location": "page 4 (footer)",
+    "reasons": [
+     "repeated_line (60% of pages)",
+     "url_line",
+     "blocklist: oceanofpdf.com",
+     "blocklist: oceanofpdf"
+    ],
+    "rule": "blocklist: oceanofpdf",
+    "score": 0.95,
+    "text": "OceanofPDF.com"
+   },
+   {
+    "action": "removed",
+    "block_id": "c03-b0009",
+    "judge_reason": null,
+    "location": "page 5 (header)",
+    "reasons": [
+     "repeated_line (60% of pages)"
+    ],
+    "rule": "repeated_line (60% of pages)",
+    "score": 0.9,
+    "text": "A CHRISTMAS CAROL"
+   },
+   {
+    "action": "span_removed",
+    "block_id": "c03-b0011",
+    "judge_reason": null,
+    "location": "page 5 (inline)",
+    "reasons": [
+     "blocklist: oceanofpdf.com"
+    ],
+    "rule": "blocklist: oceanofpdf.com",
+    "score": 0.95,
+    "text": "OceanofPDF.com"
+   },
+   {
+    "action": "removed",
+    "block_id": "c03-b0016",
+    "judge_reason": null,
+    "location": "page 5 (footer)",
+    "reasons": [
+     "repeated_line (50% of pages)",
+     "page_number"
+    ],
+    "rule": "page_number",
+    "score": 0.95,
+    "text": "5"
+   },
+   {
+    "action": "removed",
+    "block_id": "c03-b0017",
+    "judge_reason": null,
+    "location": "page 5 (footer)",
+    "reasons": [
+     "repeated_line (60% of pages)",
+     "url_line",
+     "blocklist: oceanofpdf.com",
+     "blocklist: oceanofpdf"
+    ],
+    "rule": "blocklist: oceanofpdf",
+    "score": 0.95,
+    "text": "OceanofPDF.com"
+   },
+   {
+    "action": "removed",
+    "block_id": "c03-b0018",
+    "judge_reason": null,
+    "location": "page 6 (header)",
+    "reasons": [
+     "repeated_line (60% of pages)"
+    ],
+    "rule": "repeated_line (60% of pages)",
+    "score": 0.9,
+    "text": "A CHRISTMAS CAROL"
+   },
+   {
+    "action": "removed",
+    "block_id": "c03-b0028",
+    "judge_reason": null,
+    "location": "page 6 (footer)",
+    "reasons": [
+     "repeated_line (50% of pages)",
+     "page_number"
+    ],
+    "rule": "page_number",
+    "score": 0.95,
+    "text": "6"
+   },
+   {
+    "action": "removed",
+    "block_id": "c03-b0029",
+    "judge_reason": null,
+    "location": "page 6 (footer)",
+    "reasons": [
+     "repeated_line (60% of pages)",
+     "url_line",
+     "blocklist: oceanofpdf.com",
+     "blocklist: oceanofpdf"
+    ],
+    "rule": "blocklist: oceanofpdf",
+    "score": 0.95,
+    "text": "OceanofPDF.com"
+   },
+   {
+    "action": "removed",
+    "block_id": "c03-b0030",
+    "judge_reason": null,
+    "location": "page 7 (header)",
+    "reasons": [
+     "repeated_line (60% of pages)"
+    ],
+    "rule": "repeated_line (60% of pages)",
+    "score": 0.9,
+    "text": "A CHRISTMAS CAROL"
+   },
+   {
+    "action": "removed",
+    "block_id": "c03-b0034",
+    "judge_reason": null,
+    "location": "page 7 (footer)",
+    "reasons": [
+     "repeated_line (50% of pages)",
+     "page_number"
+    ],
+    "rule": "page_number",
+    "score": 0.95,
+    "text": "7"
+   },
+   {
+    "action": "removed",
+    "block_id": "c03-b0035",
+    "judge_reason": null,
+    "location": "page 7 (footer)",
+    "reasons": [
+     "repeated_line (60% of pages)",
+     "url_line",
+     "blocklist: oceanofpdf.com",
+     "blocklist: oceanofpdf"
+    ],
+    "rule": "blocklist: oceanofpdf",
+    "score": 0.95,
+    "text": "OceanofPDF.com"
+   },
+   {
+    "action": "removed",
+    "block_id": "c03-b0036",
+    "judge_reason": null,
+    "location": "page 8",
+    "reasons": [
+     "url_line",
+     "promo_phrase",
+     "blocklist: re:download (?:more |many )?free (?:e-?)?books?(?: (?:at|from|on) \\S+)?"
+    ],
+    "rule": "blocklist: re:download (?:more |many )?free (?:e-?)?books?(?: (?:at|from|on) \\S+)?",
+    "score": 0.95,
+    "text": "Download more free books at www.example-ebooks.com"
+   },
+   {
+    "action": "removed",
+    "block_id": "c03-b0037",
+    "judge_reason": null,
+    "location": "page 8",
+    "reasons": [
+     "blocklist: re:join (?:our|us on) (?:the )?(?:telegram|whatsapp)(?: channel| group)?(?: for [\\w ]{0,30})?"
+    ],
+    "rule": "blocklist: re:join (?:our|us on) (?:the )?(?:telegram|whatsapp)(?: channel| group)?(?: for [\\w ]{0,30})?",
+    "score": 0.95,
+    "text": "Join our Telegram channel for daily ebooks"
+   },
+   {
+    "action": "removed",
+    "block_id": "c03-b0038",
+    "judge_reason": null,
+    "location": "page 9 (header)",
+    "reasons": [
+     "repeated_line (60% of pages)"
+    ],
+    "rule": "repeated_line (60% of pages)",
+    "score": 0.9,
+    "text": "A CHRISTMAS CAROL"
+   },
+   {
+    "action": "removed",
+    "block_id": "c04-b0009",
+    "judge_reason": null,
+    "location": "page 9 (footer)",
+    "reasons": [
+     "repeated_line (50% of pages)",
+     "page_number"
+    ],
+    "rule": "page_number",
+    "score": 0.95,
+    "text": "9"
+   },
+   {
+    "action": "removed",
+    "block_id": "c04-b0010",
+    "judge_reason": null,
+    "location": "page 9 (footer)",
+    "reasons": [
+     "repeated_line (60% of pages)",
+     "url_line",
+     "blocklist: oceanofpdf.com",
+     "blocklist: oceanofpdf"
+    ],
+    "rule": "blocklist: oceanofpdf",
+    "score": 0.95,
+    "text": "OceanofPDF.com"
+   },
+   {
+    "action": "removed",
+    "block_id": "c04-b0011",
+    "judge_reason": null,
+    "location": "page 10 (header)",
+    "reasons": [
+     "repeated_line (60% of pages)"
+    ],
+    "rule": "repeated_line (60% of pages)",
+    "score": 0.9,
+    "text": "A CHRISTMAS CAROL"
+   },
+   {
+    "action": "removed",
+    "block_id": "c04-b0014",
+    "judge_reason": null,
+    "location": "page 10 (footer)",
+    "reasons": [
+     "page_number"
+    ],
+    "rule": "page_number",
+    "score": 0.95,
+    "text": "10"
+   },
+   {
+    "action": "removed",
+    "block_id": "c04-b0015",
+    "judge_reason": null,
+    "location": "page 10 (footer)",
+    "reasons": [
+     "repeated_line (60% of pages)",
+     "url_line",
+     "blocklist: oceanofpdf.com",
+     "blocklist: oceanofpdf"
+    ],
+    "rule": "blocklist: oceanofpdf",
+    "score": 0.95,
+    "text": "OceanofPDF.com"
+   }
+  ],
+  "normalisation": {
+   "hyphen_joins": 4,
+   "line_joins": 112
+  },
+  "protected": {
+   "cover": [
+    "page 1"
+   ],
+   "title page": [
+    "page 2",
+    "page 2"
+   ],
+   "toc": [
+    "page 3"
+   ]
+  },
+  "reader_log": [],
+  "summary": {
+   "judged_by_llm": 0,
+   "keep_all": false,
+   "kept_ambiguous": 1,
+   "removed": 21
+  },
+  "title": "A Christmas Carol"
+ }
+}

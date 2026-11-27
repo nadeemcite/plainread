@@ -1,0 +1,164 @@
+{
+ "chunks": [
+  {
+   "block_ids": [
+    "c03-b0001",
+    "c03-b0002",
+    "c03-b0003",
+    "c03-b0004",
+    "c03-b0005",
+    "c03-b0006",
+    "c03-b0008",
+    "c03-b0009",
+    "c03-b0010",
+    "c03-b0011",
+    "c03-b0012"
+   ],
+   "chapter_id": "c03",
+   "chapter_index": 3,
+   "chapter_title": "Stave One",
+   "chunk_in_chapter": 1,
+   "index": 1,
+   "tokens": 1217
+  },
+  {
+   "block_ids": [
+    "c04-b0001",
+    "c04-b0002",
+    "c04-b0003",
+    "c04-b0004",
+    "c04-b0006",
+    "c04-b0007",
+    "c04-b0008",
+    "c04-b0009",
+    "c04-b0010"
+   ],
+   "chapter_id": "c04",
+   "chapter_index": 4,
+   "chapter_title": "Stave Two",
+   "chunk_in_chapter": 1,
+   "index": 2,
+   "tokens": 785
+  },
+  {
+   "block_ids": [
+    "c05-b0001",
+    "c05-b0002",
+    "c05-b0003",
+    "c05-b0004",
+    "c05-b0006"
+   ],
+   "chapter_id": "c05",
+   "chapter_index": 5,
+   "chapter_title": "Stave Three",
+   "chunk_in_chapter": 1,
+   "index": 3,
+   "tokens": 505
+  }
+ ],
+ "cleanup_report": {
+  "items": [
+   {
+    "action": "removed",
+    "block_id": "c01-b0002",
+    "judge_reason": null,
+    "location": "OEBPS/promo.xhtml",
+    "reasons": [
+     "url_line",
+     "promo_phrase",
+     "blocklist: re:download (?:more |many )?free (?:e-?)?books?(?: (?:at|from|on) \\S+)?",
+     "promo_file (promo.xhtml)"
+    ],
+    "rule": "promo_file (promo.xhtml)",
+    "score": 0.95,
+    "text": "Download more free ebooks at www.free-ebooks.example"
+   },
+   {
+    "action": "removed",
+    "block_id": "c01-b0003",
+    "judge_reason": null,
+    "location": "OEBPS/promo.xhtml",
+    "reasons": [
+     "url_line",
+     "promo_phrase",
+     "promo_file (promo.xhtml)"
+    ],
+    "rule": "promo_file (promo.xhtml)",
+    "score": 0.95,
+    "text": "Visit www.free-ebooks.example"
+   },
+   {
+    "action": "removed",
+    "block_id": "c03-b0007",
+    "judge_reason": null,
+    "location": "OEBPS/ch1.xhtml",
+    "reasons": [
+     "repeated_block (3 files)",
+     "url_line"
+    ],
+    "rule": "repeated_block (3 files)",
+    "score": 0.95,
+    "text": "Get more free books at www.free-ebooks.example"
+   },
+   {
+    "action": "removed",
+    "block_id": "c04-b0005",
+    "judge_reason": null,
+    "location": "OEBPS/ch2.xhtml",
+    "reasons": [
+     "repeated_block (3 files)",
+     "url_line"
+    ],
+    "rule": "repeated_block (3 files)",
+    "score": 0.95,
+    "text": "Get more free books at www.free-ebooks.example"
+   },
+   {
+    "action": "removed",
+    "block_id": "c05-b0005",
+    "judge_reason": null,
+    "location": "OEBPS/ch3.xhtml",
+    "reasons": [
+     "repeated_block (3 files)",
+     "url_line"
+    ],
+    "rule": "repeated_block (3 files)",
+    "score": 0.95,
+    "text": "Get more free books at www.free-ebooks.example"
+   }
+  ],
+  "normalisation": {},
+  "protected": {
+   "copyright": [
+    "OEBPS/copyright.xhtml",
+    "OEBPS/copyright.xhtml"
+   ],
+   "cover": [
+    "OEBPS/cover.xhtml"
+   ],
+   "epigraph": [
+    "OEBPS/ch1.xhtml",
+    "OEBPS/ch1.xhtml"
+   ],
+   "title page": [
+    "OEBPS/title.xhtml",
+    "OEBPS/title.xhtml"
+   ],
+   "toc": [
+    "OEBPS/nav.xhtml",
+    "OEBPS/nav.xhtml",
+    "OEBPS/nav.xhtml",
+    "OEBPS/nav.xhtml",
+    "OEBPS/nav.xhtml"
+   ]
+  },
+  "reader_log": [],
+  "summary": {
+   "judged_by_llm": 0,
+   "keep_all": false,
+   "kept_ambiguous": 0,
+   "removed": 5
+  },
+  "title": "A Christmas Carol"
+ }
+}
