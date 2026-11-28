@@ -17,3 +17,6 @@ __pycache__/
 dist/
 build/
 plainread-eval/
+
+# public-domain books for whole-book test runs (tools/fetch_open_books.py)
+open-books/

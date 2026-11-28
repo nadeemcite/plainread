@@ -276,9 +276,12 @@ class Rewriter:
         return new, warnings
 
     # ---------------------------------------------------------- loop -----
-    def run(self, resume: bool = False, sample: int | None = None) -> RunResult:
+    def run(
+        self, resume: bool = False, sample: int | None = None, memory: Memory | None = None
+    ) -> RunResult:
+        """memory: starting memory (the evals pass earlier-chapter context); default empty."""
         result = RunResult()
-        memory = Memory()
+        memory = memory or Memory()
         prev_output = None
         recent: list[str] = []
         start = 0
@@ -324,7 +327,8 @@ class Rewriter:
                 "chapter_title": chunk.chapter_title,
             }
             # Done only after checks and memory both succeeded: saved in one file.
-            self.ckpt.write_chunk(record)
+            if self.ckpt is not None:
+                self.ckpt.write_chunk(record)
             result.records.append(record)
             result.outputs.update(output)
             text = _chunk_text(output, chunk.block_ids)

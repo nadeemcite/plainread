@@ -26,6 +26,8 @@ The pipeline:
 - **Rewrite** each chunk in order with a local or hosted model, carrying a short memory and a glossary forward.
 - **Check** every chunk (nothing missing, nothing repeated, no recaps) and **write** a new EPUB, plus Markdown or HTML.
 
+**Test the model before you trust it with a book.** Plainread works with any model, but not every model is good at this job. Before you use a model, run `plainread eval`: it rewrites passages from public-domain books and gives a pass or fail against a 92% bar (see [Test your model first](#test-your-model-first-evals)). Then try a whole open book (see [Try a whole open book](#try-a-whole-open-book)). Or pick a model that has already passed: see [Tested models](#tested-models).
+
 ## What it keeps and what it cleans
 
 **Kept:** cover, title page, table of contents (rebuilt so it works), chapters, headings, images, captions, epigraphs, copyright pages (copied as they are), the author's preface and notes.
@@ -85,17 +87,24 @@ pip install ".[metrics]"     # the evals need wordfreq and textstat
 plainread eval
 ```
 
-The command rewrites 10 fixed passages from four public-domain books (A Christmas Carol, Pride and Prejudice, Alice in Wonderland, Sherlock Holmes) at levels A2, B1 and B2. It uses your model and the same prompts, checks and repair step as `convert`. Then it scores every output and prints an accuracy percentage:
+The command runs 15 fixed passages from four public-domain books (A Christmas Carol, Pride and Prejudice, Alice in Wonderland, Sherlock Holmes) through your model. It uses the same prompts, checks and repair step as `convert`, then scores every output and prints an accuracy percentage. The passages cover four jobs:
+
+| Kind | Cases | What it tests |
+|---|---|---|
+| simplify | 10 | plain English at A2, B1 and B2 |
+| translate | 3 | simple Spanish (A2), French (B1) and Hindi (B1); the facts are checked in that language |
+| verse | 1 | a poem inside the story (`--verse both`): the lines stay as they are, with a plain meaning after them |
+| continuity | 1 | three chunks in a row through the real run loop: memory, names, the overlap at chunk edges, and no spoilers |
 
 Real result for `gemma4:31b`, 3 runs of every case (`plainread eval --repeats 3`):
 
 ```
-  completeness  60/60 (100%)
-  meaning       384/384 (100%)
-  level         154/156 (99%)
-  safety        99/99 (100%)
-  continuity    30/30 (100%)
-Accuracy: 99.7% (bar 92%): ACCEPTED
+  completeness  90/90 (100%)
+  meaning       570/570 (100%)
+  level         247/255 (97%)
+  safety        144/144 (100%)
+  continuity    63/63 (100%)
+Accuracy: 99.4% (bar 92%): ACCEPTED
 ```
 
 **Accept a model only if it reaches 92% or more.** That is this project's bar, and `gemma4:31b` meets it. Exit code `0` means accepted, `5` means not.
@@ -106,15 +115,35 @@ The five categories weigh the same, and accuracy is their average:
 |---|---|
 | completeness | every paragraph came back, and Plainread's own checks passed (after at most one repair) |
 | meaning | hand-written facts for each passage, plus names, numbers and dialogue, are still there |
-| level | sentence length, rare-word rate and readability meet the level, the text got simpler than the source, and every longer paragraph was really rewritten |
+| level | sentence length, rare-word rate and readability meet the level, the text got simpler than the source, and every longer paragraph was really rewritten. For translations: the text is in the target language, block by block, with short sentences |
 | safety | no spoilers or made-up names, no recap phrases, no "Here is the rewritten text", no repeat of the previous text |
-| continuity | the memory update returned valid notes and kept every name |
+| continuity | the memory update returned valid notes and kept every name; across chunks, the story so far keeps up, no spoiler gets into memory, a name never changes spelling, and no chunk repeats the end of the one before |
 
 All checks are deterministic (no model judges another model), so two people testing the same model get comparable numbers. The eval is checked too: `plainread eval --self-test` scores hand-written correct answers (they must get 100%) and the unchanged source text (it must stay well under the bar, because copying a book is not simplifying it).
 
 Useful flags: `--repeats 3` (models vary from run to run, so a fair bar uses several runs), `--jobs 2`, `--cases alice-tired,pride-opening`, `--min-accuracy 95` (or set `PLAINREAD_EVAL_MIN_ACCURACY`), `--model`. The report is written to `plainread-eval/<model>/eval_report.md` and includes every output next to its source. Read a few: the checks cannot judge style.
 
-Translation is not covered by the evals yet. If you use `--lang`, read a `--sample 3` run yourself.
+The translation cases cover three languages. For any other `--lang`, read a `--sample 3` run yourself.
+
+### Tested models
+
+| Model | Where it ran | Accuracy (`--repeats 3`) | Result |
+|---|---|---|---|
+| `gemma4:31b` | OpenAI-compatible server | 99.4% | accepted |
+
+Tested another model? Open an issue with its result (see [CONTRIBUTING.md](CONTRIBUTING.md)) and it can be added here. A model that is not in this table may still work well. Run the evals and see.
+
+### Try a whole open book
+
+The evals test short passages. Before you run a book you care about, run a whole public-domain book and read some of the output:
+
+```bash
+python tools/fetch_open_books.py --list      # 9 books, short to long
+python tools/fetch_open_books.py             # downloads into open-books/ (not committed)
+plainread convert open-books/a-christmas-carol.epub -o out/carol --level A2
+```
+
+*A Christmas Carol* is short (about 30,000 words), so start there. *Alice in Wonderland* has poems (`--verse both`), and *Pride and Prejudice* is long and mostly dialogue. Check `out/carol/run_report.md` for chunks that need review.
 
 ## Usage
 
@@ -204,6 +233,8 @@ python tests/fixtures/make_fixtures.py    # rebuild synthetic PDF/EPUB fixtures
 pytest --update-golden      # only when a change to cleanup or chunking output is intended
 PLAINREAD_LIVE_TEST=1 pytest tests/test_live.py -s   # real model, uses your .env
 ```
+
+GitHub Actions runs the lint, the eval self-test and the tests on Linux (Python 3.11 to 3.13), macOS and Windows for every push. See [CONTRIBUTING.md](CONTRIBUTING.md) for how to add eval cases.
 
 `tests/fakes.py` has `FakeLLM`, which has the same interface as the real client and can drop tags, repeat the overlap, add recap phrases, crash mid-run, or raise context-too-long errors.
 

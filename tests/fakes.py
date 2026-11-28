@@ -144,7 +144,7 @@ class FakeLLM:
             "now": f"Reading near: {' '.join(words[:3])}",
             "new_terms": [
                 {"source": n, "type": "character", "render": n, "aliases": [], "note": "seen"}
-                for n in names[:12]
+                for n in names[:40]
             ],
             "updated_notes": [],
         }

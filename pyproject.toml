@@ -10,6 +10,16 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
 authors = [{ name = "Nadeem Sajjad" }]
+keywords = ["epub", "pdf", "simple english", "cefr", "esl", "llm", "translation", "books"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Intended Audience :: End Users/Desktop",
+  "Intended Audience :: Education",
+  "Programming Language :: Python :: 3",
+  "Topic :: Education",
+  "Topic :: Text Processing :: Linguistic",
+]
 dependencies = [
   "typer>=0.12",
   "rich>=13",
@@ -19,6 +29,10 @@ dependencies = [
   "lxml>=5",
   "python-dotenv>=1",
 ]
+
+[project.urls]
+Homepage = "https://github.com/nadeemcite/plainread"
+Issues = "https://github.com/nadeemcite/plainread/issues"
 
 [project.optional-dependencies]
 metrics = ["wordfreq>=3", "textstat>=0.7"]

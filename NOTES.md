@@ -1,6 +1,6 @@
-# Notes (agent decision log)
+# Design notes
 
-Changes from PLAN.md and why.
+Where the build differs from [PLAN.md](PLAN.md), and why. Plainread was built with an AI coding assistant working from PLAN.md; these notes are its decision log.
 
 ## Reading
 
@@ -51,7 +51,13 @@ Changes from PLAN.md and why.
 - No model-as-judge: checks are deterministic so results are comparable between users and not circular (a model grading itself).
 - Two checks were fixed after the first real run because they were unfair, not to raise the score: a Holmes fact only accepted the plural "women" (the model wrote "any other woman"), and "must be rewritten" fired on a B2 paragraph that was already at B2 level. The self-test was rerun after each fix.
 - **Result, gemma4:31b, 2026-11-27:** run 1: 99.5%. `--repeats 3`: 99.7% (2 of 750 checks failed, both a real miss: rare words 7.1% against a 7% cap in one run of carol-marley-dead). Each case took 2-4 s.
-- Not covered yet: translation (`--lang`), verse, and whole-book continuity across many chunks.
+- **Added later: translate, verse and continuity cases** (15 cases in all).
+  - Translation cases (es A2, fr B1, hi B1) use the same English passages. Facts are written in the target language. Flesch and the English word list do not apply, so "level" there means the text is in the target language, block by block, with sentences up to 1.3 times the English limit.
+  - The verse case runs with `--verse both`. The poem lines must come back unchanged, plus an "In simple words:" line. The level checks skip the original poem lines.
+  - The continuity case runs 3 chunks of Stave Two through the real `Rewriter.run` loop, with Stave One as starting memory. `run()` takes an optional starting memory, and the checkpoint is optional (the evals keep nothing on disk). It checks the overlap at each chunk edge, that the story so far keeps up, no spoiler in memory, and that no name changes spelling.
+- Three checks were loosened after the first real run of the new cases, because Gemma's answers were right and the checks were wrong. Hindi facts now accept names in Latin script ("Marley"), which is common in Hindi writing, and "his name had great value" for "people trusted his name". A quoted money note in Stave Two is no longer treated as dialogue. The "story so far" fact accepts any mention of the clock or the time, not only "twelve". The self-test was rerun after each fix.
+- **Result, gemma4:31b, all 15 cases, `--repeats 3`: 99.4%.** The 8 failed checks were all real level misses: rare words just over the cap, and one dialogue paragraph kept almost word for word.
+- Still not covered: languages other than es, fr and hi, and a whole book end to end (use `tools/fetch_open_books.py`).
 
 ## Not done yet
 

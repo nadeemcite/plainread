@@ -12,9 +12,23 @@ from .fakes import FakeLLM, parse_source
 pytest.importorskip("wordfreq")
 pytest.importorskip("textstat")
 
+import json
+
+from plainread.memory import Memory, Term
+
+from .fakes import _section
+
 GOLD = evals.load_gold()
 CASES = evals.load_cases()
-BY_FIRST_BLOCK = {c["blocks"][0]: GOLD[c["id"]] for c in CASES}
+LANG_NAMES = {"Spanish": "es", "French": "fr", "Hindi": "hi"}
+# (target language, source block) -> gold text. Translation cases reuse English passages.
+GOLD_BY_BLOCK = {
+    (c.get("lang") or "en", s): g for c in CASES for s, g in zip(c["blocks"], GOLD[c["id"]])
+}
+
+
+def _lang(system: str) -> str:
+    return next((code for name, code in LANG_NAMES.items() if f"simple {name}" in system), "en")
 
 
 class ReplayLLM(FakeLLM):
@@ -26,7 +40,7 @@ class ReplayLLM(FakeLLM):
         self.use_source = use_source
 
     def _rewrite(self, messages):
-        blocks = parse_source(messages[1]["content"])
+        blocks = [(b, t.replace("(VERSE)\n", "")) for b, t in parse_source(messages[1]["content"])]
         self.calls.append(
             {
                 "kind": "rewrite",
@@ -35,9 +49,29 @@ class ReplayLLM(FakeLLM):
                 "messages": messages,
             }
         )
-        texts = [t for _, t in blocks] if self.use_source else BY_FIRST_BLOCK[blocks[0][1]]
+        lang = _lang(messages[0]["content"])
+        texts = [t if self.use_source else GOLD_BY_BLOCK[(lang, t)] for _, t in blocks]
         texts = self.transform(list(texts))
         return "\n".join(f"[[{bid}]]\n{t}" for (bid, _), t in zip(blocks, texts)), {}
+
+    def _memory(self, messages):
+        reply, usage = super()._memory(messages)
+        data = json.loads(reply)
+        part = _section(messages[0]["content"], "part_original")
+        told = " ".join(g for (lang, s), g in GOLD_BY_BLOCK.items() if lang == "en" and s in part)
+        # Story so far: the gold text of this part (memory keeps the story short, so
+        # appending every part would push the newest events out).
+        data["story_so_far"] = told or data["story_so_far"]
+        # The fake takes every capitalised word as a name; keep only the ones the gold
+        # text really uses, as a real model would.
+        data["new_terms"] = [t for t in data["new_terms"] if t["source"] in told]
+        have = {t["source"] for t in data["new_terms"]}
+        for n in sorted({n for c in CASES for n in c["names"]}):
+            if n in part and n not in have:  # short names such as "Ada" the fake misses
+                data["new_terms"].append(
+                    {"source": n, "type": "character", "render": n, "aliases": [], "note": ""}
+                )
+        return json.dumps(data), usage
 
 
 def run(llm, **kw):
@@ -58,6 +92,8 @@ def test_case_file_is_sane():
 def test_facts_are_grounded_in_the_source():
     """Every meaning and safety check passes on the original text: the facts are really there."""
     for c in CASES:
+        if c.get("kind") == "translate":
+            continue  # facts are written in the target language
         for ch in evals.score_case(c, c["blocks"]):
             if ch.category in ("meaning", "safety"):
                 assert ch.passed, (c["id"], ch.id, ch.detail)
@@ -138,3 +174,77 @@ def test_cli_self_test():
     r = CliRunner().invoke(app, ["eval", "--self-test"])
     assert r.exit_code == 0, r.output
     assert "Eval self-test: OK" in r.output
+
+
+def _case(cid):
+    return next(c for c in CASES if c["id"] == cid)
+
+
+def _failed(checks):
+    return {ch.id for ch in checks if not ch.passed}
+
+
+def test_every_case_kind_is_covered():
+    kinds = {c.get("kind", "simplify") for c in CASES}
+    assert kinds == {"simplify", "translate", "verse", "continuity"}
+    assert {c["lang"] for c in CASES if c.get("kind") == "translate"} >= {"es", "fr", "hi"}
+
+
+def test_english_left_untranslated_fails():
+    for c in CASES:
+        if c.get("kind") != "translate":
+            continue
+        failed = _failed(evals.score_case(c, c["blocks"]))
+        assert "translated:language" in failed, c["id"]
+        # Facts are written in the target language, so English cannot pass them.
+        assert any(f.startswith("fact:") for f in failed), c["id"]
+
+
+def test_names_in_latin_script_are_fine_in_hindi():
+    c = _case("carol-marley-dead-hi")
+    gold = GOLD[c["id"]][0].replace("मार्ले", "Marley").replace("स्क्रूज", "Scrooge")
+    assert _failed(evals.score_case(c, [gold])) == set()
+
+
+def test_verse_lines_must_stay_and_get_a_plain_meaning():
+    c = _case("alice-crocodile-verse")
+    gold = GOLD[c["id"]]
+    assert _failed(evals.score_case(c, gold)) == set()
+    changed = gold[:2] + [gold[2].replace("crocodile\n", "croc\n", 1), gold[3]]
+    assert "verse:lines_kept:block3" in _failed(evals.score_case(c, changed))
+    no_note = gold[:3] + [gold[3].split("\nIn simple words:")[0]]
+    assert "verse:plain_meaning:block4" in _failed(evals.score_case(c, no_note))
+
+
+def test_repeat_at_a_chunk_edge_is_caught():
+    c = _case("carol-stave-two-continuity")
+    gold = list(GOLD[c["id"]])
+    # Chunk 2 starts at block 4: make it begin with the last sentence of chunk 1.
+    gold[3] = "Its quick little beat rang twelve times, and then it stopped. " + gold[3]
+    assert "continuity:no_repeat_at_edge1" in _failed(evals.score_case(c, gold))
+
+
+def test_memory_checks_for_continuity():
+    c = _case("carol-stave-two-continuity")
+    gold = GOLD[c["id"]]
+    terms = [Term(n, "character", n, [], "", 0, 0) for n in c["names"]]
+    good = Memory("Scrooge woke at twelve and asked if it was a dream.", "", terms)
+    assert _failed(evals.score_case(c, gold, memory=good, memories=[good, good])) == set()
+    spoiler = Memory("The Ghost of Christmas Past is coming.", "", terms)
+    assert "continuity:no_spoilers_in_memory" in _failed(evals.score_case(c, gold, memory=spoiler))
+    renamed = Memory(good.story_so_far, "", [Term("Scrooge", "character", "Mr. S", [], "", 0, 0)])
+    assert "continuity:renders_stable" in _failed(
+        evals.score_case(c, gold, memory=good, memories=[good, renamed])
+    )
+
+
+def test_continuity_case_runs_the_real_loop():
+    llm = ReplayLLM()
+    r = run(llm, case_ids=["carol-stave-two-continuity"])
+    assert r.accuracy == 100.0
+    rewrites = [x for x in llm.calls if x["kind"] == "rewrite" and not x["repair"]]
+    assert len(rewrites) == 3
+    # Chunk 2 got chunk 1's last rewritten sentence as "already written" context, and the
+    # earlier-chapter memory went into the first prompt.
+    assert "rang twelve times" in rewrites[1]["messages"][1]["content"]
+    assert "Marley's Ghost visited Scrooge" in rewrites[0]["messages"][1]["content"]

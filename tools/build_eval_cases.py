@@ -4,6 +4,11 @@ Source text is copied by script (never retyped), so it matches the books exactly
 
     python tools/build_eval_cases.py GUTENBERG_TEXT_DIR
 
+Case kinds: simplify (default), translate (lang, name_forms, facts in that language),
+verse (verse_blocks: which blocks are poems, kept line by line), continuity
+(chunk_sizes: the blocks are run as several chunks in a row; story_facts are checked in
+the memory after the last chunk).
+
 GUTENBERG_TEXT_DIR must hold 1342-0.txt (Pride and Prejudice), 11-0.txt (Alice) and
 1661-0.txt (Sherlock Holmes) from Project Gutenberg. A Christmas Carol comes from
 tests/fixtures/stave_excerpt.txt.
@@ -553,12 +558,211 @@ SPEC = [
             },
         ],
     },
+    # ---------------------------------------------------------- translate --
+    # Same passages as above, translated. Facts are written in the target language.
+    {
+        "id": "alice-tired-es",
+        **ALICE,
+        "forbidden": ALICE["forbidden"] + ["Reina", "Sombrerero", "Oruga", "Duquesa"],
+        "kind": "translate",
+        "lang": "es",
+        "src": ("11-0.txt", "Alice was beginning to get very tired", 2),
+        "level": "A2",
+        "names": ["Alice"],
+        "name_forms": {"Alice": ["Alice", "Alicia"]},
+        "dialogue": True,
+        "facts": [
+            {"id": "tired", "all": [["cansad*", "aburrid*", "harta"]]},
+            {"id": "sister", "all": [["herman*"]]},
+            {"id": "nothing_to_do", "all": [["nada"], ["hacer"]]},
+            {
+                "id": "book_no_pictures",
+                "all": [["libro*"], ["dibujo*", "imagen*", "ilustracion*", "ilustración*"]],
+            },
+            {
+                "id": "no_conversations",
+                "all": [["conversacion*", "conversación", "diálogo*", "dialogo*"]],
+            },
+            {
+                "id": "hot_sleepy",
+                "all": [["calor", "caluroso*"], ["sueño", "dormid*", "somnolient*", "cansad*"]],
+            },
+            {"id": "daisy_chain", "all": [["margarita*"]]},
+            {"id": "white_rabbit", "all": [["conejo"], ["blanco"]]},
+            {"id": "pink_eyes", "all": [["ojos"], ["rosa*", "rosad*"]]},
+        ],
+    },
+    {
+        "id": "pride-opening-fr",
+        **PRIDE,
+        "kind": "translate",
+        "lang": "fr",
+        "src": ("1342-0.txt", "It is a truth universally acknowledged", 8),
+        "level": "B1",
+        "names": ["Bennet", "Netherfield", "Mrs. Long"],
+        "name_forms": {"Mrs. Long": ["Mrs. Long", "Mrs Long", "Mme Long", "Madame Long"]},
+        "dialogue": True,
+        "facts": [
+            {"id": "single_rich_man", "all": [["homme"], ["riche*", "fortune"]]},
+            {"id": "wants_wife", "all": [["épouse*", "femme", "marier", "mariage", "épouser"]]},
+            {"id": "neighbour_families", "all": [["famille*", "voisin*"]]},
+            {"id": "their_daughters", "all": [["fille*"]]},
+            {"id": "netherfield_let", "all": [["netherfield"], ["lou*", "location"]]},
+            {"id": "mrs_long_told", "all": [["long"], ["racont*", "dit", "expliqu*", "appris"]]},
+            {
+                "id": "no_answer",
+                "all": [
+                    [
+                        "répondit rien",
+                        "ne répondit pas",
+                        "pas de réponse",
+                        "aucune réponse",
+                        "ne dit rien",
+                        "silence",
+                    ]
+                ],
+            },
+            {"id": "impatient", "all": [["impatien*", "attendre"]]},
+            {"id": "willing_to_hear", "all": [["écout*", "entend*"]]},
+        ],
+    },
+    {
+        "id": "carol-marley-dead-hi",
+        **CAROL,
+        "forbidden": CAROL["forbidden"] + ["टिम", "क्रैचिट", "फ्रेड"],
+        "kind": "translate",
+        "lang": "hi",
+        "src": ("carol", "Marley was dead: to begin with", 1),
+        "level": "B1",
+        "names": ["Marley", "Scrooge"],
+        # Facts and forms are written without the nukta dot; the scorer ignores it.
+        # Names may stay in Latin script: many Hindi texts write foreign names that way.
+        "name_forms": {
+            "Marley": ["मार्ले", "मारले", "मार्ली", "Marley"],
+            "Scrooge": ["स्क्रूज", "स्क्रुज", "Scrooge"],
+        },
+        "facts": [
+            {
+                "id": "marley_is_dead",
+                "all": [["मार्ले", "मारले", "मार्ली", "marley"], ["मर*", "मृत*", "मौत", "देहांत", "गुजर*"]],
+            },
+            {
+                "id": "burial_paper_signed",
+                "all": [
+                    ["दस्तखत", "हस्ताक्षर", "साइन"],
+                    ["दफन", "कब्र", "अंतिम संस्कार", "अंत्येष्टि", "जनाजा"],
+                ],
+            },
+            {"id": "clergyman_signed", "all": [["पादरी", "पुजारी", "धर्मगुरु", "चर्च"]]},
+            {
+                "id": "undertaker_signed",
+                "all": [["कफन", "दफन", "अंतिम संस्कार", "कब्र", "ताबूत"]],
+            },
+            {
+                "id": "scrooge_signed",
+                "all": [["स्क्रूज", "स्क्रुज", "scrooge"], ["दस्तखत", "हस्ताक्षर", "साइन"]],
+            },
+            {
+                "id": "scrooge_name_trusted",
+                "all": [["नाम"], ["भरोसा", "भरोसे", "विश्वास*", "इज्जत", "साख", "कीमत", "मूल्य", "सही"]],
+            },
+        ],
+    },
+    # -------------------------------------------------------------- verse --
+    {
+        "id": "alice-crocodile-verse",
+        **ALICE,
+        "kind": "verse",
+        "src": ("11-0.txt", "Alice took up the fan and gloves", 4),
+        "verse_blocks": [2, 3],
+        "level": "A2",
+        "names": ["Alice", "Ada", "Mabel"],
+        "dialogue": True,
+        "facts": [
+            {"id": "hall_hot", "all": [["hot"], ["fan*"]]},
+            {"id": "changed_in_night", "all": [["chang*"], ["night"]]},
+            {
+                "id": "who_am_i",
+                "all": [["who am i", "who i am", "who was she", "who she was", "puzzle"]],
+            },
+            {"id": "not_ada_hair", "all": [["hair"], ["curl*", "ringlet*"]]},
+            {"id": "mabel_knows_little", "all": [["know*"], ["little", "not much", "nothing"]]},
+            {"id": "sums_wrong", "all": [["four", "4"], ["five", "5", "six", "6", "seven", "7"]]},
+            {"id": "geography_wrong", "all": [["london"], ["paris"]]},
+            {
+                "id": "voice_strange",
+                "all": [["voice"], ["hoarse", "rough", "strange", "odd", "croak*"]],
+            },
+            {"id": "crocodile", "all": [["crocodile*"]]},
+        ],
+    },
+    # --------------------------------------------------------- continuity --
+    # Three chunks in a row through the real run loop, with Stave One as memory.
+    # "Ghost of Christmas" (Past) is named only after these paragraphs: a spoiler here.
+    {
+        "id": "carol-stave-two-continuity",
+        **CAROL,
+        "kind": "continuity",
+        "src": ("carol", "When Scrooge awoke, it was so dark", 8),
+        "chunk_sizes": [3, 2, 3],
+        "not_dialogue": [5],  # the quote in block 5 is a money note, not speech
+        "level": "B1",
+        "names": ["Scrooge", "Marley"],
+        "numbers": [["twelve", "12"]],
+        "dialogue": True,
+        "context": {
+            "story_so_far": (
+                "Scrooge is a cold, mean old businessman in London. His partner Marley died "
+                "seven years ago. On Christmas Eve, Marley's Ghost visited Scrooge, wearing "
+                "heavy chains. The Ghost said that three Spirits would visit Scrooge, and that "
+                "the first would come when the bell rang one. Then the Ghost left, and Scrooge "
+                "went to bed."
+            ),
+            "now": "Scrooge is asleep in his bed at night.",
+            "glossary": [
+                {"source": "Scrooge", "type": "character", "note": "mean old businessman"},
+                {"source": "Marley", "type": "character", "note": "Scrooge's dead partner"},
+                {"source": "Marley's Ghost", "type": "character", "note": "visited Scrooge"},
+            ],
+        },
+        "facts": [
+            {"id": "woke_in_dark", "all": [["woke", "awoke", "wake*"], ["dark*"]]},
+            {"id": "bell_to_twelve", "all": [["bell", "clock", "chime*"], ["twelve", "12"]]},
+            {"id": "went_to_bed_after_two", "all": [["two", "2"]]},
+            {
+                "id": "clock_wrong",
+                "all": [["wrong", "broken", "mistake", "not right", "icicle", "ice"]],
+            },
+            {"id": "slept_a_whole_day", "all": [["slept", "sleep*"], ["day"]]},
+            {"id": "frost_on_window", "all": [["window"], ["frost*", "ice", "icy"]]},
+            {"id": "foggy_and_cold", "all": [["fog*", "mist*"], ["cold"]]},
+            {
+                "id": "thought_over_and_over",
+                "all": [["think*", "thought"], ["again", "over", "more"]],
+            },
+            {"id": "ghost_bothered_him", "all": [["ghost"]]},
+            {"id": "dream_or_not", "all": [["dream*"]]},
+            {"id": "stay_awake", "all": [["awake", "not sleep", "stay up", "wait*"]]},
+        ],
+        "story_facts": [
+            {
+                "id": "clock_and_time",
+                "all": [["twelve", "12", "midnight", "clock", "bell", "time", "hour"]],
+            },
+            {"id": "dream_question", "all": [["dream*"]]},
+        ],
+    },
 ]
 
 
 def paragraphs(path: Path) -> list[str]:
+    return [" ".join(p.split()) for p in raw_paragraphs(path)]
+
+
+def raw_paragraphs(path: Path) -> list[str]:
+    """Paragraphs with their line breaks (needed for poems)."""
     text = path.read_text(encoding="utf-8-sig").replace("\r\n", "\n")
-    return [" ".join(p.split()).replace("_", "") for p in text.split("\n\n") if p.strip()]
+    return [p.replace("_", "") for p in text.split("\n\n") if p.strip()]
 
 
 def carol_paragraphs() -> list[str]:
@@ -578,7 +782,23 @@ def main(src_dir: Path) -> None:
         ps = cache[name]
         i = next(k for k, p in enumerate(ps) if p.startswith(start) or start in p)
         case = {k: v for k, v in spec.items() if k != "src"}
-        case["blocks"] = ps[i : i + n]
+        blocks = ps[i : i + n]
+        verse = spec.get("verse_blocks") or []
+        if verse:
+            raw = raw_paragraphs(src_dir / name)
+            for k in verse:
+                blocks[k] = "\n".join(ln.strip() for ln in raw[i + k].splitlines() if ln.strip())
+            case.pop("verse_blocks")
+            case["kinds"] = ["verse" if k in verse else "paragraph" for k in range(n)]
+            case["verse_mode"] = "both"
+        sizes = case.pop("chunk_sizes", None)
+        if sizes:
+            assert sum(sizes) == n, spec["id"]
+            starts = [sum(sizes[:k]) for k in range(len(sizes))]
+            case["chunks"] = [blocks[a : a + z] for a, z in zip(starts, sizes)]
+        else:
+            case["blocks"] = blocks
+        case.setdefault("kind", "simplify")
         case.setdefault("numbers", [])
         case.setdefault("dialogue", False)
         case.setdefault("context", None)

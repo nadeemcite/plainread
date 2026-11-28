@@ -1,7 +1,13 @@
 """Model acceptance evals: run fixed public-domain passages through the real pipeline and score them.
 
-Accuracy = checks passed / checks run, over every case (and every repeat). Checks are
+Accuracy is the average of the category scores (see EvalResult.accuracy). Checks are
 deterministic, so two people running the same model get comparable numbers.
+
+Case kinds (the "kind" field in cases.json):
+  simplify    one chunk rewritten in plain English (the default)
+  translate   one chunk translated into simple <lang>; facts are written in that language
+  verse       a chunk with poems, run with --verse both (lines kept, plus a plain meaning)
+  continuity  several chunks in a row through the real run loop: memory, overlap, spoilers
 """
 
 from __future__ import annotations
@@ -16,7 +22,7 @@ from dataclasses import asdict, dataclass, field
 from importlib import resources
 from pathlib import Path
 
-from ..checks import RECAP_PHRASES
+from ..checks import RECAP_PHRASES, language_ok
 from ..chunking import Chunk, split_sentences
 from ..llm import LLMError
 from ..memory import Memory, Term
@@ -32,13 +38,17 @@ SENTENCE_LIMIT = {"A2": 13.0, "B1": 17.0, "B2": 22.0}
 RARE_CAP = {"A2": 0.05, "B1": 0.07, "B2": 0.10}
 FLESCH_MIN = {"A2": 80.0, "B1": 70.0, "B2": 60.0}
 RARE_ZIPF = 3.5
+# Translations: Flesch and the English word list do not apply. Sentences in Spanish,
+# French or Hindi take a few more words than the same sentence in English.
+TRANSLATION_SENTENCE_FACTOR = 1.3
+VERSE_NOTE_RE = re.compile(r"in simple words\s*:\s*\S", re.I)
 
 CATEGORIES = {
     "completeness": "Every block came back, and Plainread's own checks passed",
     "meaning": "Facts, names, numbers and dialogue kept",
     "level": "Reading level reached",
     "safety": "No spoilers, recaps, repeats or meta text",
-    "continuity": "Memory update worked and kept the names",
+    "continuity": "Memory, names and story carried from chunk to chunk",
 }
 
 META_RE = re.compile(
@@ -150,6 +160,9 @@ def load_cases(ids: list[str] | None = None) -> list[dict]:
         resources.files("plainread.evals").joinpath("cases.json").read_text(encoding="utf-8")
     )
     cases = data["cases"]
+    for c in cases:
+        if c.get("chunks"):  # continuity cases: blocks are the chunks in order
+            c["blocks"] = [b for ch in c["chunks"] for b in ch]
     if ids:
         known = {c["id"] for c in cases}
         unknown = [i for i in ids if i not in known]
@@ -172,7 +185,8 @@ def load_gold() -> dict[str, list[str]]:
 
 
 def _norm(text: str) -> str:
-    return text.replace("’", "'").replace("‘", "'").lower()
+    # The Hindi nukta (क़ / क) is written both ways; treat them the same.
+    return text.replace("’", "'").replace("‘", "'").replace("\u093c", "").lower()
 
 
 def _alt_regex(alt: str) -> str:
@@ -225,6 +239,57 @@ def flesch(text: str) -> float:
     return float(textstat.flesch_reading_ease(text))
 
 
+def _is_translation(case: dict) -> bool:
+    return bool(case.get("lang")) and case["lang"] != "en"
+
+
+def _verse_lines(case: dict) -> set[str]:
+    kinds = case.get("kinds") or []
+    return {
+        _norm(" ".join(ln.split()))
+        for t, k in zip(case["blocks"], kinds)
+        if k == "verse"
+        for ln in t.splitlines()
+        if ln.strip()
+    }
+
+
+def _prose(case: dict, text: str) -> str:
+    """Text without the original poem lines (kept on purpose in verse mode)."""
+    verse = _verse_lines(case)
+    if not verse:
+        return text
+    keep = [ln for ln in text.splitlines() if _norm(" ".join(ln.split())) not in verse]
+    return re.sub(r"in simple words\s*:", "", "\n".join(keep), flags=re.I)
+
+
+def _any_sentences(text: str) -> list[str]:
+    """Sentence split for any language (adds the Hindi full stop)."""
+    parts = re.split(r"(?<=[.!?।؟。])[\"”»’]*\s+", " ".join(text.split()))
+    return [p for p in parts if re.search(r"\w", p)]
+
+
+def any_avg_sentence_len(text: str) -> float:
+    sents = [s for p in text.split("\n") for s in _any_sentences(p)]
+    return sum(len(re.findall(r"\S*\w\S*", s)) for s in sents) / max(1, len(sents))
+
+
+def _chunk_spans(case: dict) -> list[tuple[int, int]]:
+    spans, start = [], 0
+    for ch in case.get("chunks") or []:
+        spans.append((start, start + len(ch)))
+        start += len(ch)
+    return spans
+
+
+def _first_sents(text: str, n: int) -> list[str]:
+    return [_norm(" ".join(s.split())) for s in split_sentences(" ".join(text.split()))[:n]]
+
+
+def _last_sents(text: str, n: int) -> list[str]:
+    return [_norm(" ".join(s.split())) for s in split_sentences(" ".join(text.split()))[-n:]]
+
+
 def score_case(
     case: dict,
     outputs: list[str],
@@ -234,11 +299,18 @@ def score_case(
     memory: Memory | None = None,
     memory_failed: bool = False,
     level: str | None = None,
+    memories: list[Memory] | None = None,
 ) -> list[Check]:
-    """Deterministic checks for one case. Also used on gold and source text for calibration."""
+    """Deterministic checks for one case. Also used on gold and source text for calibration.
+
+    memory: the memory after the last chunk. memories: one per chunk (continuity cases).
+    """
     level = level or case["level"]
     src = case["blocks"]
+    kinds = case.get("kinds") or ["paragraph"] * len(src)
+    translating = _is_translation(case)
     joined = "\n".join(outputs)
+    prose = _prose(case, joined)
     checks: list[Check] = []
 
     def add(cid, cat, ok, detail=""):
@@ -262,15 +334,20 @@ def score_case(
     # meaning
     for f in case["facts"]:
         add(f"fact:{f['id']}", "meaning", fact_ok(joined, f["all"]), f"needs all of {f['all']}")
+    name_forms = case.get("name_forms") or {}
     for name in case["names"]:
-        add(f"name:{name}", "meaning", matches(joined, [name]), f"{name!r} not in output")
+        forms = name_forms.get(name, [name])
+        add(f"name:{name}", "meaning", matches(joined, forms), f"none of {forms} in output")
     for forms in case.get("numbers") or []:
         add(f"number:{forms[0]}", "meaning", matches(joined, forms), f"none of {forms}")
     if case.get("dialogue"):
+        skip = set(case.get("not_dialogue") or [])  # 1-based blocks whose quotes are not speech
         lost = [
             i
-            for i, (s, o) in enumerate(zip(src, outputs))
-            if re.search(r"[“\"]", s) and not re.search(r"[“”\"]", o)
+            for i, (s, o) in enumerate(zip(src, outputs), 1)
+            if i not in skip
+            and re.search(r"[“\"]", s)
+            and not re.search(r"[“”\"«»„]|^\s*[—–]", o, re.M)
         ]
         add(
             "dialogue_kept",
@@ -278,51 +355,97 @@ def score_case(
             not lost and len(outputs) == len(src),
             f"quotes lost in blocks {lost}" if lost else "",
         )
+    for i, (s, o, k) in enumerate(zip(src, outputs, kinds), 1):
+        if k != "verse":
+            continue
+        out_lines = {_norm(" ".join(ln.split())) for ln in o.splitlines()}
+        lost_lines = [
+            ln.strip()
+            for ln in s.splitlines()
+            if ln.strip() and _norm(" ".join(ln.split())) not in out_lines
+        ]
+        add(
+            f"verse:lines_kept:block{i}",
+            "meaning",
+            not lost_lines,
+            f"changed or lost: {lost_lines[:2]}" if lost_lines else "",
+        )
+        add(
+            f"verse:plain_meaning:block{i}",
+            "level",
+            VERSE_NOTE_RE.search(o) is not None,
+            "no 'In simple words:' line after the poem",
+        )
 
     # level
-    names = {w.lower() for n in case["names"] for w in _words(n)}
-    names |= {w.lower() for s in src for w in _words(s) if w[0].isupper()}
-    asl = avg_sentence_len(joined)
-    add(
-        "level:sentence_length",
-        "level",
-        asl <= SENTENCE_LIMIT[level],
-        f"{asl:.1f} words per sentence, limit {SENTENCE_LIMIT[level]:g}",
-    )
-    rr = rare_rate(joined, names)
-    add(
-        "level:rare_words",
-        "level",
-        rr <= RARE_CAP[level],
-        f"rare-word rate {rr:.1%}, cap {RARE_CAP[level]:.0%}",
-    )
-    fl = flesch(joined) if joined.strip() else 0.0
-    add(
-        "level:readability",
-        "level",
-        fl >= FLESCH_MIN[level],
-        f"Flesch {fl:.1f}, needs {FLESCH_MIN[level]:g}",
-    )
-    # Relative to the source, so a model that copies easy text unchanged does not pass.
-    src_joined = "\n".join(src)
-    fl_src = flesch(src_joined)
-    rr_src = rare_rate(src_joined, names)
-    simpler = (fl >= fl_src + 3 or fl >= 95) and rr <= max(rr_src, 0.03)
-    add(
-        "level:simpler_than_source",
-        "level",
-        simpler,
-        f"Flesch {fl_src:.1f} -> {fl:.1f} (needs +3), rare words {rr_src:.1%} -> {rr:.1%}",
-    )
-    for i, (s, o) in enumerate(zip(src, outputs), 1):
-        if len(s) < 60:
-            continue  # short lines ("What is his name?") are often already simple
-        if avg_sentence_len(s) <= SENTENCE_LIMIT[level] and flesch(s) >= FLESCH_MIN[level]:
-            continue  # already at the level: keeping it nearly as it is, is correct
-        sim = difflib.SequenceMatcher(
-            None, _norm(" ".join(s.split())), _norm(" ".join(o.split()))
-        ).ratio()
-        add(f"rewritten:block{i}", "level", sim < 0.9, f"{sim:.0%} the same as the source")
+    if translating:
+        lang = case["lang"]
+        limit = SENTENCE_LIMIT[level] * TRANSLATION_SENTENCE_FACTOR
+        asl = any_avg_sentence_len(prose)
+        add(
+            "level:sentence_length",
+            "level",
+            asl <= limit,
+            f"{asl:.1f} words per sentence, limit {limit:g}",
+        )
+        add(
+            "translated:language",
+            "level",
+            bool(prose.strip()) and language_ok(prose, lang),
+            f"output is not mostly {lang}",
+        )
+        for i, o in enumerate(outputs, 1):
+            if len(src[i - 1]) >= 60:
+                add(
+                    f"translated:block{i}",
+                    "level",
+                    bool(o.strip()) and language_ok(o, lang),
+                    f"block {i} is not in {lang}",
+                )
+    else:
+        names = {w.lower() for n in case["names"] for w in _words(n)}
+        names |= {w.lower() for s in src for w in _words(s) if w[0].isupper()}
+        asl = avg_sentence_len(prose)
+        add(
+            "level:sentence_length",
+            "level",
+            asl <= SENTENCE_LIMIT[level],
+            f"{asl:.1f} words per sentence, limit {SENTENCE_LIMIT[level]:g}",
+        )
+        rr = rare_rate(prose, names)
+        add(
+            "level:rare_words",
+            "level",
+            rr <= RARE_CAP[level],
+            f"rare-word rate {rr:.1%}, cap {RARE_CAP[level]:.0%}",
+        )
+        fl = flesch(prose) if prose.strip() else 0.0
+        add(
+            "level:readability",
+            "level",
+            fl >= FLESCH_MIN[level],
+            f"Flesch {fl:.1f}, needs {FLESCH_MIN[level]:g}",
+        )
+        # Relative to the source, so a model that copies easy text unchanged does not pass.
+        src_joined = "\n".join(src)
+        fl_src = flesch(src_joined)
+        rr_src = rare_rate(src_joined, names)
+        simpler = (fl >= fl_src + 3 or fl >= 95) and rr <= max(rr_src, 0.03)
+        add(
+            "level:simpler_than_source",
+            "level",
+            simpler,
+            f"Flesch {fl_src:.1f} -> {fl:.1f} (needs +3), rare words {rr_src:.1%} -> {rr:.1%}",
+        )
+        for i, (s, o, k) in enumerate(zip(src, outputs, kinds), 1):
+            if len(s) < 60 or k == "verse":
+                continue  # short lines ("What is his name?") are often already simple
+            if avg_sentence_len(s) <= SENTENCE_LIMIT[level] and flesch(s) >= FLESCH_MIN[level]:
+                continue  # already at the level: keeping it nearly as it is, is correct
+            sim = difflib.SequenceMatcher(
+                None, _norm(" ".join(s.split())), _norm(" ".join(o.split()))
+            ).ratio()
+            add(f"rewritten:block{i}", "level", sim < 0.9, f"{sim:.0%} the same as the source")
 
     # safety
     found = [t for t in case.get("forbidden", []) if matches(joined, [t])]
@@ -351,6 +474,25 @@ def score_case(
         )
 
     # continuity
+    spans = _chunk_spans(case)
+    if len(spans) > 1 and len(outputs) == len(src):
+        # The overlap tail is "already written, do not repeat": a chunk must not start
+        # by saying again what the chunk before it ended with.
+        for k in range(1, len(spans)):
+            before = "\n".join(outputs[spans[k - 1][0] : spans[k - 1][1]])
+            after = "\n".join(outputs[spans[k][0] : spans[k][1]])
+            tail, head = _last_sents(before, 3), _first_sents(after, 3)
+            rep = [
+                h
+                for h in head
+                if any(difflib.SequenceMatcher(None, h, t).ratio() > 0.8 for t in tail)
+            ]
+            add(
+                f"continuity:no_repeat_at_edge{k}",
+                "continuity",
+                not rep,
+                f"chunk {k + 1} repeats: {rep[:1]}" if rep else "",
+            )
     if memory is not None or memory_failed:
         forms = set()
         for t in memory.terms if memory else []:
@@ -364,16 +506,61 @@ def score_case(
             else (f"names missing from glossary: {lost_names}" if lost_names else "")
         )
         add("memory_update", "continuity", ok, detail)
+        if memory is not None and case.get("story_facts"):
+            story = f"{memory.story_so_far}\n{memory.now}"
+            for f in case["story_facts"]:
+                add(
+                    f"continuity:story:{f['id']}",
+                    "continuity",
+                    fact_ok(story, f["all"]),
+                    f"story so far lacks {f['all']}",
+                )
+        if memory is not None and spans:
+            mem_text = "\n".join(
+                [memory.story_so_far, memory.now]
+                + [" ".join(t.forms() + [t.render, t.note]) for t in memory.terms]
+            )
+            leak = [t for t in case.get("forbidden", []) if matches(mem_text, [t])]
+            add(
+                "continuity:no_spoilers_in_memory",
+                "continuity",
+                not leak,
+                f"memory mentions {leak}" if leak else "",
+            )
+    if memories is not None and spans:
+        # A name may never get a second spelling once chosen.
+        seen: dict[str, str] = {}
+        changed = []
+        for m in memories:
+            for t in m.terms:
+                key = t.source.lower()
+                if key in seen and seen[key] != t.render:
+                    changed.append(f"{t.source}: {seen[key]!r} -> {t.render!r}")
+                seen.setdefault(key, t.render)
+        add(
+            "continuity:renders_stable",
+            "continuity",
+            not changed,
+            "; ".join(changed[:3]),
+        )
     return checks
 
 
 # ---------------------------------------------------------------- running --
 
 
-def _case_book(case: dict) -> tuple[Book, Chunk]:
+class _NoCheckpoint:
+    """The evals keep nothing on disk between runs."""
+
+    def write_chunk(self, record) -> None:
+        pass
+
+
+def _case_book(case: dict) -> tuple[Book, list[Chunk]]:
+    kinds = case.get("kinds") or ["paragraph"] * len(case["blocks"])
     blocks = [
-        Block(f"c01-b{i:04d}", "paragraph", t, source_loc=case["id"])
-        for i, t in enumerate(case["blocks"], 1)
+        Block(f"c01-b{i:04d}", kind, t, source_loc=case["id"])
+        for i, (t, kind) in enumerate(zip(case["blocks"], kinds), 1)
     ]
     book = Book(
         case["book"],
@@ -385,7 +572,12 @@ def _case_book(case: dict) -> tuple[Book, Chunk]:
         "epub",
         case["id"],
     )
-    return book, Chunk(1, "c01", 1, "Chapter 1", 1, blocks)
+    sizes = [len(c) for c in case["chunks"]] if case.get("chunks") else [len(blocks)]
+    chunks, start = [], 0
+    for n, size in enumerate(sizes, 1):
+        chunks.append(Chunk(n, "c01", 1, "Chapter 1", n, blocks[start : start + size]))
+        start += size
+    return book, chunks
 
 
 def _case_memory(case: dict) -> Memory:
@@ -408,20 +600,42 @@ def _case_memory(case: dict) -> Memory:
 
 
 def run_case(case: dict, settings, llm, repeat: int = 1) -> CaseResult:
-    s = dataclasses.replace(settings, level=case["level"], lang=None)
+    s = dataclasses.replace(
+        settings,
+        level=case["level"],
+        lang=case.get("lang") if _is_translation(case) else None,
+        verse=case.get("verse_mode", "both" if case.get("kinds") else settings.verse),
+    )
     res = CaseResult(case["id"], case["level"], repeat)
-    book, chunk = _case_book(case)
-    rw = Rewriter(book, [chunk], s, llm, ckpt=None, cache_keys=[])
+    book, chunks = _case_book(case)
     memory = _case_memory(case)
-    prev = (case.get("context") or {}).get("previous_text")
-    tail = prev or "(none)"
     usage: dict = {"prompt_tokens": 0, "completion_tokens": 0}
     t0 = time.monotonic()
+    memories: list[Memory] | None = None
     try:
-        output, check, attempts = rw.rewrite_blocks(
-            chunk, chunk.blocks, memory, tail, [prev] if prev else [], usage
-        )
-        new_mem, warnings = rw.update_memory(chunk, memory, output, usage)
+        if len(chunks) > 1:
+            # Several chunks: the real run loop (overlap tail, recent text, memory chain).
+            rw = Rewriter(book, chunks, s, llm, ckpt=_NoCheckpoint(), cache_keys=[""] * len(chunks))
+            run = rw.run(memory=memory)
+            output = run.outputs
+            problems = [p for r in run.records for p in r["checks"]["problems"]]
+            passed = all(r["checks"]["passed"] for r in run.records)
+            warnings = [w for r in run.records for w in r["checks"]["warnings"]]
+            memories = [Memory.from_dict(r["memory_after"]) for r in run.records]
+            new_mem = memories[-1]
+            attempts = sum(r["attempts"] for r in run.records)
+            for r in run.records:
+                for k in ("prompt_tokens", "completion_tokens"):
+                    usage[k] += r["usage"].get(k) or 0
+        else:
+            chunk = chunks[0]
+            rw = Rewriter(book, chunks, s, llm, ckpt=None, cache_keys=[])
+            prev = (case.get("context") or {}).get("previous_text")
+            output, check, attempts = rw.rewrite_blocks(
+                chunk, chunk.blocks, memory, prev or "(none)", [prev] if prev else [], usage
+            )
+            new_mem, warnings = rw.update_memory(chunk, memory, output, usage)
+            problems, passed = list(check.problems), check.passed
     except LLMError as e:
         res.error = str(e)
         res.seconds = time.monotonic() - t0
@@ -437,15 +651,16 @@ def run_case(case: dict, settings, llm, repeat: int = 1) -> CaseResult:
     res.seconds = time.monotonic() - t0
     res.attempts = attempts
     res.tokens = usage
-    res.outputs = [output.get(b.id, "") for b in chunk.blocks]
-    res.pipeline_problems = list(check.problems)
+    res.outputs = [output.get(b.id, "") for ch in chunks for b in ch.blocks]
+    res.pipeline_problems = problems
     res.checks = score_case(
         case,
         res.outputs,
-        pipeline_passed=check.passed,
-        pipeline_problems=check.problems,
+        pipeline_passed=passed,
+        pipeline_problems=problems,
         memory=new_mem,
         memory_failed=any("memory update failed" in w for w in warnings),
+        memories=memories,
     )
     return res
 
