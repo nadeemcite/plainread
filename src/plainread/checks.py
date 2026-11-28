@@ -371,7 +371,10 @@ def run_checks(reply: str, ctx: CheckContext) -> CheckResult:
     if not ctx.translating:
         known = (full_src + "\n" + ctx.known_text).lower()
         new = set()
-        for m in re.finditer(r"(?<![.!?:;“\"‘]\s)(?<!^)(?<!\n)\b([A-Z][a-z]{2,})\b", all_out):
+        # Skip sentence starts: after . ! ? : ;, at a line start, or right after an
+        # opening quote or dash ("“Maybe it is…" starts a spoken sentence).
+        sentence_start = r"(?<![.!?:;“\"‘—–’”']\s)(?<!^)(?<!\n)(?<![“\"‘(—–-])"
+        for m in re.finditer(sentence_start + r"\b([A-Z][a-z]{2,})\b", all_out):
             w = m.group(1)
             if w.lower() not in known and w.lower() not in COMMON_WORDS:
                 new.add(w)

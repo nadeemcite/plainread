@@ -269,6 +269,9 @@ def write_run_report(
     tout = sum(r["usage"].get("completion_tokens", 0) for r in recs)
     secs = sum(r["usage"].get("seconds", 0) for r in recs)
     repairs = sum(1 for r in recs if r.get("attempts", 1) > 1)
+    n = max(1, len(recs))
+    passed = len(recs) - len(run.needs_review)
+    first_try = sum(1 for r in recs if r.get("attempts", 1) == 1 and r not in run.needs_review)
     lines = [
         f"# Run report: {prep.raw.title}",
         "",
@@ -276,6 +279,8 @@ def write_run_report(
         f"- Level: {settings.level}"
         + (f", language: {settings.language_name}" if settings.translating else ""),
         f"- Chunks: {len(recs)} of {len(prep.chunks)} done ({run.reused} reused from checkpoint)",
+        f"- Passed all checks: {passed} of {len(recs)} chunks ({100 * passed / n:.1f}%); "
+        f"{first_try} on the first try, {passed - first_try} after one repair",
         f"- Repairs: {repairs}",
         f"- Needs review: {len(run.needs_review)}",
         f"- Tokens: {tin:,} input, {tout:,} output (real numbers from the API where it sent them)",

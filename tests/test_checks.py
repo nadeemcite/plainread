@@ -119,6 +119,16 @@ def test_new_entities():
     assert not run_checks(reply(), ctx()).review
 
 
+def test_sentence_start_inside_quotes_is_not_a_new_name():
+    # Seen in a real Alice run: “Maybe it is…” was reported as a new name.
+    out = (
+        A
+        + " She said, “Maybe it is late.” He said, “Listen to me!” — Someone laughed. Was it you?' Maybe not."
+    )
+    r = run_checks(reply(a=out), ctx())
+    assert not any("new names" in w for w in r.warnings)
+
+
 def test_language_check():
     assert language_ok("यह एक सरल वाक्य है।", "hi")
     assert not language_ok("This is plain English text.", "hi")

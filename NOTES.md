@@ -57,10 +57,14 @@ Where the build differs from [PLAN.md](PLAN.md), and why. Plainread was built wi
   - The continuity case runs 3 chunks of Stave Two through the real `Rewriter.run` loop, with Stave One as starting memory. `run()` takes an optional starting memory, and the checkpoint is optional (the evals keep nothing on disk). It checks the overlap at each chunk edge, that the story so far keeps up, no spoiler in memory, and that no name changes spelling.
 - Three checks were loosened after the first real run of the new cases, because Gemma's answers were right and the checks were wrong. Hindi facts now accept names in Latin script ("Marley"), which is common in Hindi writing, and "his name had great value" for "people trusted his name". A quoted money note in Stave Two is no longer treated as dialogue. The "story so far" fact accepts any mention of the clock or the time, not only "twelve". The self-test was rerun after each fix.
 - **Result, gemma4:31b, all 15 cases, `--repeats 3`: 99.4%.** The 8 failed checks were all real level misses: rare words just over the cap, and one dialogue paragraph kept almost word for word.
-- Still not covered: languages other than es, fr and hi, and a whole book end to end (use `tools/fetch_open_books.py`).
+- Still not covered by the evals: languages other than es, fr and hi.
+
+## Whole-book runs (gemma4:31b on Ollama, A2)
+
+- *A Christmas Carol* and *Alice in Wonderland* were converted in full (`tools/fetch_open_books.py` fetches only these two short books, so a run takes minutes). Carol: 39 of 39 chunks passed all checks. Alice: 33 of 35; one real miss (the name "Bill" dropped, so that paragraph kept its original text) and one false alarm (a sentence Carroll himself repeats). Reports are in `docs/book-runs/`.
+- The first runs gave 21 "new names in output" warnings that were ordinary words starting a sentence inside or after quotes ("“Maybe it is…”", "you?' Maybe"). The check now treats a word after an opening or closing quote or a dash as a sentence start. Real new words, such as "Exchange" for Dickens's "'Change", are still reported.
+- The run report now has a "Passed all checks" line (chunks that passed, on the first try or after one repair), so a whole book gets one number like the evals do.
 
 ## Not done yet
-
-- **Full-book live run:** the evals ran on the real model, but no full `convert` of a book has. The README "after" sample is hand-written and labelled as such.
 - `epubcheck` is not installed here; its optional test skips.
 - Opening the fake-model EPUB in Calibre or Apple Books by hand (M5) has not been done.
