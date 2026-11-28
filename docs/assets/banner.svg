@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-labelledby="t d">
+  <title id="t">Plainread</title>
+  <desc id="d">Rewrite any book you own in plain, easy English, or translate it. Example: "Marley was dead: to begin with." becomes "Marley was dead. To start, there is no doubt about that."</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4338ca"/>
+      <stop offset="0.55" stop-color="#7e22ce"/>
+      <stop offset="1" stop-color="#db2777"/>
+    </linearGradient>
+    <linearGradient id="arrow" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#f97316"/>
+      <stop offset="1" stop-color="#16a34a"/>
+    </linearGradient>
+  </defs>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+  </style>
+
+  <rect width="1200" height="320" rx="24" fill="url(#bg)"/>
+  <circle cx="1130" cy="20" r="120" fill="#ffffff" opacity="0.07"/>
+  <circle cx="40" cy="300" r="90" fill="#ffffff" opacity="0.06"/>
+  <circle cx="700" cy="330" r="60" fill="#ffffff" opacity="0.05"/>
+
+  <!-- open book icon -->
+  <g transform="translate(60 52)" fill="none" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M30 8 C20 2 8 2 2 6 V44 C8 40 20 40 30 46 Z"/>
+    <path d="M30 8 C40 2 52 2 58 6 V44 C52 40 40 40 30 46 Z"/>
+  </g>
+  <text x="140" y="96" font-size="64" font-weight="800" fill="#ffffff">Plainread</text>
+
+  <text x="60" y="160" font-size="26" font-weight="600" fill="#ffffff">Rewrite any book you own in plain, easy English.</text>
+  <text x="60" y="194" font-size="20" fill="#ede9fe">Or translate it. Chapter by chapter, without losing the story.</text>
+
+  <g font-size="15" font-weight="600">
+    <rect x="60" y="226" width="112" height="34" rx="17" fill="#ffffff" opacity="0.18"/>
+    <text x="116" y="248" text-anchor="middle" fill="#ffffff">PDF + EPUB</text>
+    <rect x="184" y="226" width="170" height="34" rx="17" fill="#fde047"/>
+    <text x="269" y="248" text-anchor="middle" fill="#3b0764">CEFR A2 · B1 · B2</text>
+    <rect x="366" y="226" width="136" height="34" rx="17" fill="#ffffff" opacity="0.18"/>
+    <text x="434" y="248" text-anchor="middle" fill="#ffffff">14+ languages</text>
+    <rect x="514" y="226" width="150" height="34" rx="17" fill="#ffffff" opacity="0.18"/>
+    <text x="589" y="248" text-anchor="middle" fill="#ffffff">local or hosted LLM</text>
+  </g>
+
+  <!-- before / after card -->
+  <rect x="740" y="36" width="420" height="248" rx="18" fill="#ffffff"/>
+  <rect x="764" y="58" width="74" height="24" rx="12" fill="#fee2e2"/>
+  <text x="801" y="75" text-anchor="middle" font-size="13" font-weight="700" fill="#b91c1c">BEFORE</text>
+  <text x="764" y="108" font-size="16" fill="#475569">Marley was dead: to begin with. There is</text>
+  <text x="764" y="130" font-size="16" fill="#475569">no doubt whatever about that.</text>
+  <text x="1136" y="130" text-anchor="end" font-size="12" fill="#94a3b8">Dickens, 1843</text>
+
+  <rect x="764" y="148" width="372" height="5" rx="2.5" fill="url(#arrow)"/>
+
+  <rect x="764" y="172" width="104" height="24" rx="12" fill="#dcfce7"/>
+  <text x="816" y="189" text-anchor="middle" font-size="13" font-weight="700" fill="#15803d">AFTER · A2</text>
+  <text x="764" y="222" font-size="17" font-weight="600" fill="#0f172a">Marley was dead. To start, there is</text>
+  <text x="764" y="245" font-size="17" font-weight="600" fill="#0f172a">no doubt about that.</text>
+  <text x="1136" y="268" text-anchor="end" font-size="12" fill="#94a3b8">real output, gemma4:31b</text>
+</svg>

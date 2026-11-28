@@ -1,6 +1,64 @@
-# Plainread
+<p align="center">
+  <img src="docs/assets/banner.svg" alt="Plainread: rewrite any book you own in plain, easy English, or translate it" width="100%">
+</p>
 
-Turn any book you own into easy English (or another language), chapter by chapter, without losing the story.
+<p align="center">
+  <a href="https://github.com/nadeemcite/plainread/actions/workflows/ci.yml"><img src="https://github.com/nadeemcite/plainread/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white" alt="Python 3.11+">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-22c55e" alt="MIT license"></a>
+  <a href="#test-your-model-first-evals"><img src="https://img.shields.io/badge/eval%20gemma4%3A31b-99.4%25%20accepted-16a34a" alt="Eval with gemma4:31b: 99.4%, accepted"></a>
+  <img src="https://img.shields.io/badge/levels-A2%20%C2%B7%20B1%20%C2%B7%20B2-a855f7" alt="Levels A2, B1, B2">
+</p>
+
+<p align="center">
+  <a href="#results">Results</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#test-your-model-first-evals">Evals</a> ·
+  <a href="#usage">Usage</a> ·
+  <a href="CONTRIBUTING.md">Contributing</a>
+</p>
+
+Plainread turns any book you own into easy English (or another language), chapter by chapter, without losing the story. It runs with a local model on your own computer, or with any hosted OpenAI-compatible API.
+
+## Results
+
+<img src="docs/assets/results.svg" alt="Results with gemma4:31b on Ollama: eval accuracy 99.4% (bar 92%, accepted); A Christmas Carol 39 of 39 chunks passed; Alice in Wonderland 33 of 35 chunks passed; reading ease and rare words both improved" width="100%">
+
+Two public-domain books, converted from the first page to the last at level A2 with `gemma4:31b` on Ollama (default settings). "Passed" means a chunk's output passed every Plainread check, after at most one repair. A chunk that still fails keeps its original text, so nothing is lost or made up.
+
+| | A Christmas Carol | Alice in Wonderland |
+|---|---|---|
+| Words after cleanup | 31,806 (11 chapters) | 29,568 (15 chapters) |
+| **Chunks that passed** | **39 of 39 (100%)** | **33 of 35 (94.3%)** |
+| First try / after one repair | 34 / 5 | 29 / 4 |
+| Flesch reading ease (higher is easier) | 78.4 → 96.6 | 79.7 → 93.8 |
+| Rare-word rate | 7.9% → 4.4% | 4.8% → 3.7% |
+| Tokens (input / output) | 202,735 / 61,041 | 199,879 / 64,430 |
+| Model time | 9 min | 3 min |
+
+The 2 Alice chunks that need review, both checked by hand: in chunk 27 the name "Bill" (the lizard) was dropped from one paragraph, a real miss, so that paragraph kept its original text. Chunk 31 was flagged for a repeated sentence that Carroll repeats himself, a false alarm. Full reports: [A Christmas Carol](docs/book-runs/a-christmas-carol-A2.md), [Alice in Wonderland](docs/book-runs/alice-in-wonderland-A2.md). Model output varies from run to run, so your numbers will be close to these, not the same.
+
+### Before and after
+
+Real output from the runs above:
+
+| Original | Plainread, level A2 |
+|---|---|
+| Oh! But he was a tight-fisted hand at the grindstone, Scrooge! a squeezing, wrenching, grasping, scraping, clutching, covetous, old sinner! Hard and sharp as flint, from which no steel had ever struck out generous fire. | But Scrooge was a greedy man! He loved money and hated to spend it. He was hard and sharp like flint. Flint is a hard stone. No one ever saw him be kind. |
+| Alice was not a bit hurt, and she jumped up on to her feet in a moment: she looked up, but it was all dark overhead; before her was another long passage, and the White Rabbit was still in sight, hurrying down it. | Alice was not hurt. She jumped up quickly. She looked up, but it was dark. Before her was another long passage. The White Rabbit was still there. He was running down the passage. |
+| *How doth the little crocodile / Improve his shining tail, / And pour the waters of the Nile / On every golden scale! [...]* | The poem stays as it is (`--verse both`), followed by: *In simple words:* A crocodile makes his tail look nice. He smiles and opens his mouth to eat small fish. |
+
+## Quick start
+
+```bash
+pip install ".[metrics]"
+cp .env.example .env       # set PLAINREAD_BASE_URL, PLAINREAD_API_KEY and PLAINREAD_MODEL
+plainread eval             # is your model good enough? It needs 92% or more
+plainread convert book.epub -o out/ --sample 3    # read a few chunks first
+plainread convert book.epub -o out/ --level B1    # then the whole book
+```
+
+Details: [set up a model](#set-up-a-model), [test your model](#test-your-model-first-evals), [usage](#usage).
 
 ## Who it's for
 
@@ -9,14 +67,6 @@ English learners, people who read English as a second or third language, young r
 ## What it does
 
 Plainread reads a PDF or EPUB and writes the same book again: same story, same characters, same chapters, in simple words.
-
-**Before** (A Christmas Carol, Charles Dickens, 1843):
-
-> Oh! But he was a tight-fisted hand at the grindstone, Scrooge! a squeezing, wrenching, grasping, scraping, clutching, covetous, old sinner! Hard and sharp as flint, from which no steel had ever struck out generous fire.
-
-**After, level A2** (real output of `gemma4:31b` from the whole-book run [below](#whole-book-results-gemma431b-on-ollama)):
-
-> But Scrooge was a greedy man! He loved money and hated to spend it. He was hard and sharp like flint. Flint is a hard stone. No one ever saw him be kind. [...]
 
 The pipeline:
 
@@ -144,46 +194,7 @@ plainread convert open-books/a-christmas-carol.epub -o out/carol --level A2
 
 *A Christmas Carol* is short (about 30,000 words), so start there. *Alice in Wonderland* is also short and has poems (`--verse both`). Check `out/carol/run_report.md` for chunks that need review.
 
-### Whole-book results: `gemma4:31b` on Ollama
-
-Both books, from the first page to the last, at level A2 (`plainread convert ... --level A2`, default settings). "Passed all checks" counts chunks whose output passed every Plainread check, after at most one repair. A chunk that still fails keeps its original text, so nothing is lost or made up.
-
-| | A Christmas Carol | Alice in Wonderland |
-|---|---|---|
-| Words after cleanup | 31,806 (11 chapters) | 29,568 (15 chapters) |
-| Chunks | 39 | 35 |
-| **Passed all checks** | **39 of 39 (100%)** | **33 of 35 (94.3%)** |
-| First try / after one repair | 34 / 5 | 29 / 4 |
-| Needs review | 0 | 2 |
-| Flesch reading ease (higher is easier) | 78.4 → 96.6 | 79.7 → 93.8 |
-| Rare-word rate | 7.9% → 4.4% | 4.8% → 3.7% |
-| Tokens (input / output) | 202,735 / 61,041 | 199,879 / 64,430 |
-| Model time | 9 min | 3 min |
-
-The 2 Alice chunks that need review, both checked by hand:
-
-- Chunk 27: the name "Bill" (the lizard) was dropped from one paragraph. A real miss, so that paragraph kept its original text.
-- Chunk 31: "the White Rabbit blew the trumpet three times" appears twice in the chunk. Carroll repeats it too, so this one is a false alarm.
-
-Full reports: [A Christmas Carol](docs/book-runs/a-christmas-carol-A2.md), [Alice in Wonderland](docs/book-runs/alice-in-wonderland-A2.md).
-
-Before and after, from the runs:
-
-> **Source:** Marley was dead: to begin with. There is no doubt whatever about that. The register of his burial was signed by the clergyman, the clerk, the undertaker, and the chief mourner. Scrooge signed it: and Scrooge's name was good upon 'Change, for anything he chose to put his hand to. Old Marley was as dead as a door-nail.
->
-> **A2:** Marley was dead. To start, there is no doubt about that. The priest, the clerk, and the undertaker signed the burial paper. The chief mourner signed it too. Scrooge signed it. Scrooge's name was trusted at the Exchange. He could sign anything. Old Marley was as dead as a door-nail.
-
-> **Source:** Alice was not a bit hurt, and she jumped up on to her feet in a moment: she looked up, but it was all dark overhead; before her was another long passage, and the White Rabbit was still in sight, hurrying down it. There was not a moment to be lost: away went Alice like the wind, and was just in time to hear it say, as it turned a corner, "Oh my ears and whiskers, how late it's getting!" [...]
->
-> **A2:** Alice was not hurt. She jumped up quickly. She looked up, but it was dark. Before her was another long passage. The White Rabbit was still there. He was running down the passage. Alice ran fast like the wind. The Rabbit turned a corner. Alice heard him say, "Oh my ears and whiskers, how late it is!" [...]
-
-Poems keep their lines and get a plain meaning after them (`--verse both`):
-
-> "How doth the little crocodile / Improve his shining tail, / And pour the waters of the Nile / On every golden scale! / How cheerfully he seems to grin, / How neatly spread his claws, / And welcome little fishes in / With gently smiling jaws!"
->
-> *In simple words:* A crocodile makes his tail look nice. He smiles and opens his mouth to eat small fish.
-
-Model output changes from run to run, so your numbers will be close to these but not the same.
+The results for both books are at the [top of this page](#results).
 
 ## Usage
 
