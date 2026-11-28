@@ -1,6 +1,6 @@
 """Download public-domain EPUBs from Project Gutenberg for whole-book test runs.
 
-    python tools/fetch_open_books.py            # all books into open-books/
+    python tools/fetch_open_books.py            # both books into open-books/
     python tools/fetch_open_books.py 46 11      # only these Gutenberg ids
     python tools/fetch_open_books.py --list
 
@@ -19,17 +19,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "open-books"
 
-# id, file name, why it is a useful test
+# id, file name, why it is a useful test. Only short books (under 1 MB), so a
+# whole-book run takes minutes, not hours.
 BOOKS = [
     (46, "a-christmas-carol", "short (about 30,000 words): start here"),
-    (11, "alice-in-wonderland", "poems inside the story (--verse)"),
-    (35, "the-time-machine", "short, older scientific words"),
-    (16, "peter-pan", "children's book, lots of names"),
-    (55, "the-wonderful-wizard-of-oz", "children's book, many short chapters"),
-    (1661, "adventures-of-sherlock-holmes", "twelve short stories in one book"),
-    (120, "treasure-island", "sailing words, dialect in dialogue"),
-    (84, "frankenstein", "letters and a story inside a story"),
-    (1342, "pride-and-prejudice", "long (about 120,000 words), mostly dialogue"),
+    (11, "alice-in-wonderland", "short, with poems inside the story (--verse both)"),
 ]
 
 MIRRORS = [

@@ -138,12 +138,11 @@ Tested another model? Open an issue with its result (see [CONTRIBUTING.md](CONTR
 The evals test short passages. Before you run a book you care about, run a whole public-domain book and read some of the output:
 
 ```bash
-python tools/fetch_open_books.py --list      # 9 books, short to long
-python tools/fetch_open_books.py             # downloads into open-books/ (not committed)
+python tools/fetch_open_books.py             # 2 short books into open-books/ (not committed)
 plainread convert open-books/a-christmas-carol.epub -o out/carol --level A2
 ```
 
-*A Christmas Carol* is short (about 30,000 words), so start there. *Alice in Wonderland* has poems (`--verse both`), and *Pride and Prejudice* is long and mostly dialogue. Check `out/carol/run_report.md` for chunks that need review.
+*A Christmas Carol* is short (about 30,000 words), so start there. *Alice in Wonderland* is also short and has poems (`--verse both`). Check `out/carol/run_report.md` for chunks that need review.
 
 ## Usage
 
