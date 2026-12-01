@@ -6,7 +6,7 @@
   <a href="https://github.com/nadeemcite/plainread/actions/workflows/ci.yml"><img src="https://github.com/nadeemcite/plainread/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white" alt="Python 3.11+">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-22c55e" alt="MIT license"></a>
-  <a href="#test-your-model-first-evals"><img src="https://img.shields.io/badge/eval%20gemma4%3A31b-99.4%25%20accepted-16a34a" alt="Eval with gemma4:31b: 99.4%, accepted"></a>
+  <a href="#test-your-model-first-evals"><img src="https://img.shields.io/badge/eval%20gemma4%3A31b-99.5%25%20accepted-16a34a" alt="Eval with gemma4:31b: 99.5%, accepted"></a>
   <img src="https://img.shields.io/badge/levels-A2%20%C2%B7%20B1%20%C2%B7%20B2-a855f7" alt="Levels A2, B1, B2">
 </p>
 
@@ -22,7 +22,7 @@ Plainread turns any book you own into easy English (or another language), chapte
 
 ## Results
 
-<img src="docs/assets/results.svg" alt="Results with gemma4:31b on Ollama: eval accuracy 99.4% (bar 92%, accepted); A Christmas Carol 39 of 39 chunks passed; Alice in Wonderland 33 of 35 chunks passed; reading ease and rare words both improved" width="100%">
+<img src="docs/assets/results.svg" alt="Results with gemma4:31b on Ollama: eval accuracy 99.5% (bar 92%, accepted); A Christmas Carol 39 of 39 chunks passed; Alice in Wonderland 33 of 35 chunks passed; reading ease and rare words both improved" width="100%">
 
 Two public-domain books, converted from the first page to the last at level A2 with `gemma4:31b` on Ollama (default settings). "Passed" means a chunk's output passed every Plainread check, after at most one repair. A chunk that still fails keeps its original text, so nothing is lost or made up.
 
@@ -154,7 +154,7 @@ Real result for `gemma4:31b`, 3 runs of every case (`plainread eval --repeats 3`
   level         247/255 (97%)
   safety        144/144 (100%)
   continuity    63/63 (100%)
-Accuracy: 99.4% (bar 92%): ACCEPTED
+Accuracy: 99.5% (bar 92%): ACCEPTED
 ```
 
 **Accept a model only if it reaches 92% or more.** That is this project's bar, and `gemma4:31b` meets it. Exit code `0` means accepted, `5` means not.
@@ -173,13 +173,13 @@ All checks are deterministic (no model judges another model), so two people test
 
 Useful flags: `--repeats 3` (models vary from run to run, so a fair bar uses several runs), `--jobs 2`, `--cases alice-tired,pride-opening`, `--min-accuracy 95` (or set `PLAINREAD_EVAL_MIN_ACCURACY`), `--model`. The report is written to `plainread-eval/<model>/eval_report.md` and includes every output next to its source. Read a few: the checks cannot judge style.
 
-The translation cases cover three languages. For any other `--lang`, read a `--sample 3` run yourself.
+The translation cases cover Spanish, French, Hindi, Thai and Hinglish, with and without `--keep-terms`. For any other `--lang`, read a `--sample 3` run yourself.
 
 ### Tested models
 
 | Model | Where it ran | Accuracy (`--repeats 3`) | Result |
 |---|---|---|---|
-| `gemma4:31b` | Ollama | 99.4% | accepted |
+| `gemma4:31b` | Ollama | 99.5% (20 cases) | accepted |
 
 Tested another model? Open an issue with its result (see [CONTRIBUTING.md](CONTRIBUTING.md)) and it can be added here. A model that is not in this table may still work well. Run the evals and see.
 
@@ -214,7 +214,7 @@ plainread estimate book.epub --level B1     # chunks, tokens, time, cost; no mod
 plainread convert book.epub -o out/ --resume
 ```
 
-Useful `convert` flags: `--format epub,md,html,pdf`, `--max-chunk-tokens 1500`, `--dry-run`, `--resume`, `--restart`, `--sample N`, `--llm-judge`, `--blocklist FILE`, `--keep-all`, `--verse keep|rewrite|both`, `--model`, `--rpm`, `--work-dir`, `--yes`, `--verbose`.
+Useful `convert` flags: `--format epub,md,html,pdf`, `--max-chunk-tokens 1500`, `--dry-run`, `--resume`, `--restart`, `--sample N`, `--llm-judge`, `--blocklist FILE`, `--keep-all`, `--verse keep|rewrite|both`, `--lang CODE`, `--keep-terms`, `--model`, `--rpm`, `--work-dir`, `--yes`, `--verbose`.
 
 Output folder:
 
@@ -241,7 +241,31 @@ Exit codes: `0` done, `1` bad input, `2` config error, `3` the API failed (progr
 
 Add `--lang` with a language code: `hi` (Hindi), `ur`, `bn`, `vi`, `th`, `id`, `es`, `fr`, `de`, `pt`, `ar`, `zh`, `ja`, `ko`, and others. The same pipeline runs. Names get one spelling in the target language, chosen the first time and kept after that.
 
+`--lang hinglish` (code `hi-latn`) writes Hinglish: everyday Hindi in Roman letters, as people type it in messages.
+
+Add `--keep-terms` to keep key terms in English. Important words a reader would want to learn or look up stay in English, in Latin letters; the rest is translated. It helps readers who are learning English, or who know the English words for things better:
+
+```bash
+plainread convert book.epub -o out/ --lang th --keep-terms
+plainread convert book.epub -o out/ --lang hinglish --keep-terms
+```
+
 Translation quality depends a lot on the model, and some models handle some languages poorly. Run `--sample 3` first and read the result before running the whole book.
+
+## Use it as a library
+
+`plainread.api` gives a small, stable API for programs (a web app, a batch job). Settings come from the `env` dict you pass, never from a `.env` file, and nothing is printed unless you pass `say`:
+
+```python
+from plainread.api import clean_book, convert_book
+
+clean_book("book.pdf", "out/")                                  # cleanup only, no model
+r = convert_book("book.epub", "out/", level="A2", env=my_env)  # plain English
+r = convert_book("book.epub", "out/", lang="th", keep_terms=True, env=my_env)
+print(r.epub, r.passed, r.chunks)
+```
+
+`env` holds the same `PLAINREAD_*` values as `.env`. Errors are raised as `InputError` (bad file), `ConfigError`, `LLMRejected` or `LLMError`.
 
 ## Resume, time and cost
 

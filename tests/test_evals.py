@@ -20,15 +20,26 @@ from .fakes import _section
 
 GOLD = evals.load_gold()
 CASES = evals.load_cases()
-LANG_NAMES = {"Spanish": "es", "French": "fr", "Hindi": "hi"}
-# (target language, source block) -> gold text. Translation cases reuse English passages.
+LANG_NAMES = {
+    "Spanish": "es",
+    "French": "fr",
+    "Hindi": "hi",
+    "Thai": "th",
+    "Hinglish": "hi-latn",
+}
+KEEP = "+keep"
+# (target language [+keep], source block) -> gold text. Translation cases reuse English
+# passages, and a "Keep key terms" case has its own gold text.
 GOLD_BY_BLOCK = {
-    (c.get("lang") or "en", s): g for c in CASES for s, g in zip(c["blocks"], GOLD[c["id"]])
+    ((c.get("lang") or "en") + (KEEP if c.get("keep_terms") else ""), s): g
+    for c in CASES
+    for s, g in zip(c["blocks"], GOLD[c["id"]])
 }
 
 
 def _lang(system: str) -> str:
-    return next((code for name, code in LANG_NAMES.items() if f"simple {name}" in system), "en")
+    code = next((code for name, code in LANG_NAMES.items() if f"simple {name}" in system), "en")
+    return code + (KEEP if "Keep key terms in English" in system else "")
 
 
 class ReplayLLM(FakeLLM):
@@ -248,3 +259,58 @@ def test_continuity_case_runs_the_real_loop():
     # earlier-chapter memory went into the first prompt.
     assert "rang twelve times" in rewrites[1]["messages"][1]["content"]
     assert "Marley's Ghost visited Scrooge" in rewrites[0]["messages"][1]["content"]
+
+
+def _case(cid):
+    return next(c for c in CASES if c["id"] == cid)
+
+
+def _check(checks, cid):
+    return next(ch for ch in checks if ch.id == cid)
+
+
+@pytest.mark.parametrize(
+    "keep_id, full_id",
+    [
+        ("alice-tired-th-keep", "alice-tired-th"),
+        ("carol-marley-dead-hi-keep", "carol-marley-dead-hi"),
+        ("carol-marley-dead-hinglish-keep", "carol-marley-dead-hinglish"),
+    ],
+)
+def test_keep_terms_case_fails_a_full_translation(keep_id, full_id):
+    # A full translation (no English key terms) must not pass a "Keep key terms" case.
+    checks = evals.score_case(_case(keep_id), GOLD[full_id])
+    assert not _check(checks, "keep_terms:key_terms_in_english").passed
+    checks = evals.score_case(_case(keep_id), GOLD[keep_id])
+    assert _check(checks, "keep_terms:key_terms_in_english").passed
+
+
+def test_thai_words_match_inside_a_line_and_sentence_length_is_skipped():
+    case = _case("alice-tired-th")
+    checks = evals.score_case(case, GOLD["alice-tired-th"])
+    assert all(ch.passed for ch in checks), [ch.id for ch in checks if not ch.passed]
+    assert not any(ch.id == "level:sentence_length" for ch in checks)
+    # Thai words run together; "กระต่าย" (rabbit) is found inside "กระต่ายขาวตาสีชมพู".
+    assert evals.matches("วิ่งมา กระต่ายขาวตาสีชมพูตัวหนึ่ง", ["กระต่าย"])
+
+
+def test_english_or_hindi_script_is_not_hinglish():
+    case = _case("carol-marley-dead-hinglish")
+    for wrong in (case["blocks"], GOLD["carol-marley-dead-hi"]):
+        checks = evals.score_case(case, wrong)
+        assert not _check(checks, "translated:language").passed
+
+
+@pytest.mark.parametrize(
+    "full_id, keep_id",
+    [
+        ("alice-tired-th", "alice-tired-th-keep"),
+        ("carol-marley-dead-hinglish", "carol-marley-dead-hinglish-keep"),
+    ],
+)
+def test_full_translation_case_fails_kept_english_terms(full_id, keep_id):
+    # Leaving the story words in English is not a full translation.
+    checks = evals.score_case(_case(full_id), GOLD[keep_id])
+    assert not _check(checks, "full_translation:terms_translated").passed
+    checks = evals.score_case(_case(full_id), GOLD[full_id])
+    assert _check(checks, "full_translation:terms_translated").passed

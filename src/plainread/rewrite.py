@@ -47,6 +47,24 @@ class RunResult:
         return [r for r in self.records if r["checks"].get("needs_review")]
 
 
+HINGLISH_RULE = (
+    "- Write Hinglish: everyday Hindi as people in India type it in messages, in Roman "
+    "(Latin) letters only, never Devanagari. Use Hindi grammar and Hindi words (hai, tha, "
+    "ka, ki, ke, mein, aur, nahi). Use an English word only for things Hinglish speakers "
+    "always say in English (phone, office, school). Translate story words such as people's "
+    "jobs, events and objects into Hindi (priest: paadri, burial: dafan).\n"
+)
+
+# "Keep key terms" mode: a translation that leaves the important words in English.
+KEEP_TERMS_RULE = (
+    "- Keep key terms in English: leave the important words a reader would want to learn "
+    "or look up (key nouns, ideas, titles, jobs, objects that matter in the scene) in "
+    "English, in Latin letters, every time they appear. Write every other word, and all "
+    "of the grammar, in {language_name}. Never leave a whole sentence in English. Keep "
+    "about one word in eight or fewer in English.\n"
+)
+
+
 def system_prompt(settings, has_verse: bool) -> str:
     tr = ""
     if settings.translating:
@@ -55,6 +73,10 @@ def system_prompt(settings, has_verse: bool) -> str:
             "understand. Keep names in the spelling given in the glossary. Do not leave English "
             "sentences untranslated, except names and terms the glossary keeps in English.\n"
         )
+        if settings.lang == "hi-latn":
+            tr += HINGLISH_RULE
+        if settings.keep_terms:
+            tr += KEEP_TERMS_RULE.format(language_name=settings.language_name)
     verse = ""
     if has_verse and settings.verse == "both":
         verse = (

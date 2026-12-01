@@ -48,7 +48,8 @@ def chunk_cache_keys(chunks, settings, prompt_versions: dict[str, int]) -> list[
                 settings.model,
                 settings.effective_judge_model,
                 settings.level,
-                settings.lang or "",
+                (settings.lang or "")
+                + ("+keep-terms" if getattr(settings, "keep_terms", False) else ""),
                 settings.verse,
                 pv,
                 src_hash,

@@ -30,6 +30,7 @@ LEVEL_RULES = {
 LANGUAGES = {
     "en": "English",
     "hi": "Hindi",
+    "hi-latn": "Hinglish",  # Hindi in Roman letters (see rewrite.HINGLISH_RULE)
     "ur": "Urdu",
     "bn": "Bengali",
     "vi": "Vietnamese",
@@ -44,6 +45,9 @@ LANGUAGES = {
     "ja": "Japanese",
     "ko": "Korean",
 }
+
+# Other names people type for a language code.
+LANGUAGE_ALIASES = {"hinglish": "hi-latn", "hi-latin": "hi-latn", "hi_latn": "hi-latn"}
 
 FORMATS = ("epub", "md", "html", "pdf")
 VERSE_MODES = ("keep", "rewrite", "both")
@@ -68,6 +72,8 @@ class Settings:
 
     level: str = "B1"
     lang: str | None = None
+    # Translation only: keep important words (key terms) in English, in Latin letters.
+    keep_terms: bool = False
     formats: tuple[str, ...] = ("epub", "md")
     max_chunk_tokens: int = 1500
     verse: str = "both"
@@ -129,6 +135,8 @@ class Settings:
             "temperature": self.temperature,
             "prompts": prompt_versions or {},
         }
+        if self.keep_terms:  # only when on, so older saved runs keep their hash
+            data["keep_terms"] = True
         return hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
 
     def public_dict(self) -> dict:
@@ -201,4 +209,7 @@ def validate(s: Settings) -> None:
     if s.max_chunk_tokens < 100:
         raise ConfigError("--max-chunk-tokens must be at least 100")
     if s.lang:
-        s.lang = s.lang.lower()
+        s.lang = s.lang.strip().lower()
+        s.lang = LANGUAGE_ALIASES.get(s.lang, s.lang)
+    if s.keep_terms and not s.translating:
+        raise ConfigError("--keep-terms only works with --lang (a translation)")

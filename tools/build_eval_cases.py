@@ -755,6 +755,150 @@ SPEC = [
 ]
 
 
+# ------------------------------------------- Hinglish, Thai, "Keep key terms" --
+# Same passages as carol-marley-dead-hi and alice-tired-es. A keep_terms case runs in
+# "Keep key terms" mode: at least min_kept of its key_terms must stay in English.
+_SRC = {s["id"]: s["src"] for s in SPEC}
+_KEY_TERMS_CAROL = [["register"], ["clergyman"], ["undertaker"], ["mourner*"], ["burial"]]
+_H_DEAD = ["mar", "mara", "mare", "maut", "mout", "guzar*", "dead", "mrit*", "intekal*", "intaqal*"]
+_H_SIGN = ["sign*", "dastakhat", "dastkhat", "dastakhat*", "dastkhat*", "hastakshar", "signature"]
+_H_BURIAL = [
+    "dafan*", "dafn*", "kabr*", "kabar*", "antim sanskar", "burial", "funeral",
+    "janaza*", "janaaza*", "register",
+]  # fmt: skip
+_H_PRIEST = ["paadri", "padri", "pujari", "priest", "clergyman", "church", "dharmguru"]
+_H_UNDERTAKER = [
+    "kafan*", "kaphan*", "undertaker", "dafan*", "dafn*", "taboot", "tabut", "coffin",
+    "antim sanskar",
+]  # fmt: skip
+_H_TRUST = [
+    "bharosa", "bharose", "bharos*", "vishwas*", "vishvas*", "izzat", "saakh", "sakh",
+    "trust*", "valu*", "keemat", "kimat", "credit*",
+]  # fmt: skip
+# Full translation: these story words must be translated, not left in English.
+_TRANSLATE_TERMS_CAROL = [["clergyman"], ["undertaker"], ["mourner*"], ["burial"]]
+
+
+def _hinglish(case_id: str, keep: bool) -> dict:
+    spec = {
+        "id": case_id,
+        **CAROL,
+        "kind": "translate",
+        "lang": "hi-latn",  # Hinglish: Hindi written in Roman letters
+        "src": _SRC["carol-marley-dead-hi"],
+        "level": "B1",
+        "names": ["Marley", "Scrooge"],
+        "name_forms": {"Marley": ["Marley"], "Scrooge": ["Scrooge"]},
+        "facts": [
+            {"id": "marley_is_dead", "all": [["marley"], _H_DEAD]},
+            {"id": "burial_paper_signed", "all": [_H_SIGN, _H_BURIAL]},
+            {"id": "clergyman_signed", "all": [_H_PRIEST]},
+            {"id": "undertaker_signed", "all": [_H_UNDERTAKER]},
+            {"id": "scrooge_signed", "all": [["scrooge"], _H_SIGN]},
+            {"id": "scrooge_name_trusted", "all": [["naam", "name"], _H_TRUST]},
+        ],
+    }
+    if keep:
+        spec.update(keep_terms=True, key_terms=_KEY_TERMS_CAROL, min_kept=2)
+    else:
+        spec.update(translate_terms=_TRANSLATE_TERMS_CAROL, max_english=1)
+    return spec
+
+
+def _hindi_keep() -> dict:
+    base = next(s for s in SPEC if s["id"] == "carol-marley-dead-hi")
+    extra = {  # English alternatives: in this mode the key terms may stay in English
+        "burial_paper_signed": [["sign*", "signature"], ["burial", "register", "funeral"]],
+        "clergyman_signed": [["clergyman", "priest", "church"]],
+        "undertaker_signed": [["undertaker", "coffin", "burial"]],
+        "scrooge_signed": [[], ["sign*", "signature"]],
+        "scrooge_name_trusted": [["name"], ["भरोसे*", "trust*", "credit*", "valu*"]],
+    }
+    facts = [
+        {
+            "id": f["id"],
+            "all": [
+                g + (extra.get(f["id"], [])[i] if i < len(extra.get(f["id"], [])) else [])
+                for i, g in enumerate(f["all"])
+            ],
+        }
+        for f in base["facts"]
+    ]
+    return {
+        **base,
+        "id": "carol-marley-dead-hi-keep",
+        "facts": facts,
+        "keep_terms": True,
+        "key_terms": _KEY_TERMS_CAROL,
+        "min_kept": 2,
+    }
+
+
+def _thai(case_id: str, keep: bool) -> dict:
+    def g(thai: list[str], eng: list[str]) -> list[str]:
+        return thai + (eng if keep else [])
+
+    spec = {
+        "id": case_id,
+        **ALICE,
+        "forbidden": ALICE["forbidden"] + ["ราชินี", "ช่างทำหมวก", "ดัชเชส"],
+        "kind": "translate",
+        "lang": "th",
+        "src": _SRC["alice-tired-es"],
+        "level": "A2",
+        "names": ["Alice"],
+        # Thai has no spaces between words; the scorer matches Thai forms anywhere.
+        "name_forms": {"Alice": ["Alice", "อลิซ", "อะลิซ", "แอลิซ", "อลิส"]},
+        "dialogue": True,
+        "facts": [
+            {"id": "tired", "all": [["เบื่อ", "เหนื่อย", "ล้า"]]},
+            {"id": "sister", "all": [g(["พี่สาว", "พี่"], ["sister"])]},
+            {"id": "nothing_to_do", "all": [["ไม่มีอะไร", "ไม่ได้ทำอะไร", "ว่าง"]]},
+            {
+                "id": "book_no_pictures",
+                "all": [g(["หนังสือ"], ["book"]), g(["รูป", "ภาพ"], ["picture*"])],
+            },
+            {
+                "id": "no_conversations",
+                "all": [g(["สนทนา", "คำพูด", "บทพูด", "พูดคุย"], ["conversation*", "dialogue*"])],
+            },
+            {"id": "hot_sleepy", "all": [["ร้อน"], ["ง่วง", "เพลีย", "เหนื่อย", "ซึม"]]},
+            {"id": "daisy_chain", "all": [g(["เดซี่", "เดซี", "ดอกไม้"], ["daisy*", "daisies"])]},
+            {"id": "white_rabbit", "all": [g(["กระต่าย"], ["rabbit"]), g(["ขาว"], ["white"])]},
+            {"id": "pink_eyes", "all": [g(["ตา"], ["eye*"]), g(["ชมพู"], ["pink"])]},
+        ],
+    }
+    if keep:
+        spec.update(
+            keep_terms=True,
+            key_terms=[
+                ["daisy*", "daisies"],
+                ["book"],
+                ["picture*"],
+                ["conversation*"],
+                ["rabbit"],
+                ["river bank", "bank"],
+            ],
+            min_kept=2,
+        )
+    else:
+        spec.update(
+            translate_terms=[["daisy*", "daisies"], ["book"], ["picture*"], ["rabbit"]],
+            max_english=0,
+        )
+    return spec
+
+
+_AT = next(k for k, s in enumerate(SPEC) if s["id"] == "carol-marley-dead-hi") + 1
+SPEC[_AT:_AT] = [
+    _hinglish("carol-marley-dead-hinglish", keep=False),
+    _hinglish("carol-marley-dead-hinglish-keep", keep=True),
+    _hindi_keep(),
+    _thai("alice-tired-th", keep=False),
+    _thai("alice-tired-th-keep", keep=True),
+]
+
+
 def paragraphs(path: Path) -> list[str]:
     return [" ".join(p.split()) for p in raw_paragraphs(path)]
 

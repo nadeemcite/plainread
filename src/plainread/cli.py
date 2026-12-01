@@ -80,7 +80,12 @@ def convert(
     input: Path = typer.Argument(..., help="Path to .pdf or .epub"),
     out: Path | None = typer.Option(None, "-o", "--out", help="Output folder"),
     level: str = typer.Option("B1", "--level", help="A2, B1 or B2"),
-    lang: str | None = typer.Option(None, "--lang", help="Target language code, e.g. hi, es"),
+    lang: str | None = typer.Option(
+        None, "--lang", help="Target language code, e.g. hi, th, es, or hinglish"
+    ),
+    keep_terms: bool = typer.Option(
+        False, "--keep-terms", help="With --lang: keep key terms in English"
+    ),
     format: str = typer.Option("epub,md", "--format", help="Any of epub, md, html, pdf"),
     max_chunk_tokens: int = typer.Option(1500, "--max-chunk-tokens"),
     dry_run: bool = typer.Option(
@@ -108,6 +113,7 @@ def convert(
     s = _settings(
         level=level,
         lang=lang,
+        keep_terms=keep_terms or None,
         formats=format,
         max_chunk_tokens=max_chunk_tokens,
         llm_judge=llm_judge,

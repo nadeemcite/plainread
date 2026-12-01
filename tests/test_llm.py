@@ -119,3 +119,10 @@ def test_key_not_logged(caplog):
     c, _ = client([ok()], PLAINREAD_API_KEY="sk-hidden-42")
     c.chat([{"role": "user", "content": "x"}])
     assert "sk-hidden-42" not in caplog.text
+
+
+def test_requests_ask_for_a_non_streamed_reply():
+    # Some OpenAI-compatible routers stream when "stream" is missing.
+    c, _ = client([ok("done")])
+    c.chat([{"role": "user", "content": "x"}])
+    assert c.client.kwargs[0]["stream"] is False

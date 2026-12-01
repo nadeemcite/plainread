@@ -8,6 +8,11 @@ Case kinds (the "kind" field in cases.json):
   translate   one chunk translated into simple <lang>; facts are written in that language
   verse       a chunk with poems, run with --verse both (lines kept, plus a plain meaning)
   continuity  several chunks in a row through the real run loop: memory, overlap, spoilers
+
+A translate case with "keep_terms": true runs in "Keep key terms" mode. Its "key_terms"
+lists English words (alternatives per group); at least "min_kept" groups must appear
+in the output. A full translation case may list "translate_terms" instead: at most
+"max_english" of them may be left in English.
 """
 
 from __future__ import annotations
@@ -189,11 +194,18 @@ def _norm(text: str) -> str:
     return text.replace("’", "'").replace("‘", "'").replace("\u093c", "").lower()
 
 
+# Scripts written without spaces between words: match anywhere, not at word edges.
+NO_SPACE_SCRIPT = re.compile(r"[\u0e00-\u0e7f\u3040-\u30ff\u4e00-\u9fff]")
+NO_SPACE_LANGS = {"th", "zh", "ja"}
+
+
 def _alt_regex(alt: str) -> str:
     alt = _norm(alt).strip()
     star = alt.endswith("*")
     alt = alt.rstrip("*")
     body = r"\s+".join(re.escape(w) for w in alt.split())
+    if NO_SPACE_SCRIPT.search(alt):
+        return body
     return r"(?<!\w)" + body + (r"\w*" if star else r"(?!\w)")
 
 
@@ -380,14 +392,34 @@ def score_case(
     # level
     if translating:
         lang = case["lang"]
-        limit = SENTENCE_LIMIT[level] * TRANSLATION_SENTENCE_FACTOR
-        asl = any_avg_sentence_len(prose)
-        add(
-            "level:sentence_length",
-            "level",
-            asl <= limit,
-            f"{asl:.1f} words per sentence, limit {limit:g}",
-        )
+        if lang not in NO_SPACE_LANGS:  # no spaces between words: words cannot be counted
+            limit = SENTENCE_LIMIT[level] * TRANSLATION_SENTENCE_FACTOR
+            asl = any_avg_sentence_len(prose)
+            add(
+                "level:sentence_length",
+                "level",
+                asl <= limit,
+                f"{asl:.1f} words per sentence, limit {limit:g}",
+            )
+        if case.get("keep_terms"):
+            groups = case.get("key_terms") or []
+            kept = [g[0] for g in groups if matches(joined, g)]
+            need = case.get("min_kept", 2)
+            add(
+                "keep_terms:key_terms_in_english",
+                "level",
+                len(kept) >= need,
+                f"kept {kept}, needs {need} of {[g[0] for g in groups]}",
+            )
+        elif case.get("translate_terms"):
+            left = [g[0] for g in case["translate_terms"] if matches(joined, g)]
+            cap = case.get("max_english", 0)
+            add(
+                "full_translation:terms_translated",
+                "level",
+                len(left) <= cap,
+                f"left in English: {left}, allowed {cap}",
+            )
         add(
             "translated:language",
             "level",
@@ -604,6 +636,7 @@ def run_case(case: dict, settings, llm, repeat: int = 1) -> CaseResult:
         settings,
         level=case["level"],
         lang=case.get("lang") if _is_translation(case) else None,
+        keep_terms=bool(case.get("keep_terms")) and _is_translation(case),
         verse=case.get("verse_mode", "both" if case.get("kinds") else settings.verse),
     )
     res = CaseResult(case["id"], case["level"], repeat)

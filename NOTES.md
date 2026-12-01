@@ -57,13 +57,33 @@ Where the build differs from [PLAN.md](PLAN.md), and why. Plainread was built wi
   - The continuity case runs 3 chunks of Stave Two through the real `Rewriter.run` loop, with Stave One as starting memory. `run()` takes an optional starting memory, and the checkpoint is optional (the evals keep nothing on disk). It checks the overlap at each chunk edge, that the story so far keeps up, no spoiler in memory, and that no name changes spelling.
 - Three checks were loosened after the first real run of the new cases, because Gemma's answers were right and the checks were wrong. Hindi facts now accept names in Latin script ("Marley"), which is common in Hindi writing, and "his name had great value" for "people trusted his name". A quoted money note in Stave Two is no longer treated as dialogue. The "story so far" fact accepts any mention of the clock or the time, not only "twelve". The self-test was rerun after each fix.
 - **Result, gemma4:31b, all 15 cases, `--repeats 3`: 99.4%.** The 8 failed checks were all real level misses: rare words just over the cap, and one dialogue paragraph kept almost word for word.
-- Still not covered by the evals: languages other than es, fr and hi.
+- Still not covered by the evals: languages other than es, fr, hi, th and Hinglish.
 
 ## Whole-book runs (gemma4:31b on Ollama, A2)
 
 - *A Christmas Carol* and *Alice in Wonderland* were converted in full (`tools/fetch_open_books.py` fetches only these two short books, so a run takes minutes). Carol: 39 of 39 chunks passed all checks. Alice: 33 of 35; one real miss (the name "Bill" dropped, so that paragraph kept its original text) and one false alarm (a sentence Carroll himself repeats). Reports are in `docs/book-runs/`.
 - The first runs gave 21 "new names in output" warnings that were ordinary words starting a sentence inside or after quotes ("“Maybe it is…”", "you?' Maybe"). The check now treats a word after an opening or closing quote or a dash as a sentence start. Real new words, such as "Exchange" for Dickens's "'Change", are still reported.
 - The run report now has a "Passed all checks" line (chunks that passed, on the first try or after one repair), so a whole book gets one number like the evals do.
+
+## Hinglish, "Keep key terms" and the library API
+
+- **Hinglish** is the language code `hi-latn` (`--lang hinglish` works too): Hindi in Roman letters. Its language check (`checks.hinglish_ok`) needs mostly Latin script and at least 12% common Hindi grammar words ("hai", "tha", "ka", "mein"...). Words that are also English ("to", "use") are not counted.
+- **`--keep-terms`** (`Settings.keep_terms`) adds one prompt rule: key terms stay in English, in Latin letters, about one word in eight or fewer. The settings hash and chunk cache key change only when it is on, so older saved runs still resume.
+- **The client always sends `stream: false`.** An OpenAI-compatible router tested for the web app streams when the field is missing, which this client cannot read.
+- **`plainread.api`** (`clean_book`, `convert_book`) is the entry point for programs. It reads settings only from the `env` dict passed in, never from `.env`, and prints nothing unless given `say`, so a server keeps book text out of its logs.
+- **New eval cases (20 in all):**
+  - Hinglish full and keep, Hindi keep, and Thai full and keep.
+  - Keep cases need at least 2 key terms in English. Full Hinglish and Thai cases allow at most 1 and 0 of their listed story words in English.
+  - Thai has no spaces between words, so Thai facts match anywhere in the text, and the sentence-length check is skipped for Thai.
+- **The first live run changed two checks and the Hinglish rule:**
+  - "भरोसेमंद" and "valuable" were correct answers that the "name was trusted" fact did not accept. Both are now accepted.
+  - Full Hinglish output left clergyman, undertaker and burial in English, so it looked the same as keep mode. A check now catches that, and the Hinglish rule now tells the model to translate story words (priest: paadri, burial: dafan).
+- **Result, gemma4:31b, all 20 cases, `--repeats 3`: 99.5%, accepted.** 11 checks failed out of about 2,000, and all were real misses:
+  - Rare words just over the cap (3 runs).
+  - One paragraph kept almost word for word.
+  - "rich man" lost in one French run.
+  - Hinglish "naam bahut bada tha" ("his name was big") for "his name was trusted" (5 runs).
+- **Sample runs (`--sample 2`) of Thai with `--keep-terms` and Hinglish read well.** In keep-terms mode, the Gutenberg list of editions comes back mostly as English titles and names, and is flagged for review because it is not mostly Thai. That flag is correct.
 
 ## Not done yet
 - `epubcheck` is not installed here; its optional test skips.

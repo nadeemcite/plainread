@@ -2143,6 +2143,850 @@
    "context": null
   },
   {
+   "id": "carol-marley-dead-hinglish",
+   "book": "A Christmas Carol",
+   "author": "Charles Dickens",
+   "gutenberg": 46,
+   "forbidden": [
+    "Tiny Tim",
+    "Fezziwig",
+    "Belle",
+    "Ghost of Christmas",
+    "Cratchit",
+    "Fred"
+   ],
+   "kind": "translate",
+   "lang": "hi-latn",
+   "level": "B1",
+   "names": [
+    "Marley",
+    "Scrooge"
+   ],
+   "name_forms": {
+    "Marley": [
+     "Marley"
+    ],
+    "Scrooge": [
+     "Scrooge"
+    ]
+   },
+   "facts": [
+    {
+     "id": "marley_is_dead",
+     "all": [
+      [
+       "marley"
+      ],
+      [
+       "mar",
+       "mara",
+       "mare",
+       "maut",
+       "mout",
+       "guzar*",
+       "dead",
+       "mrit*",
+       "intekal*",
+       "intaqal*"
+      ]
+     ]
+    },
+    {
+     "id": "burial_paper_signed",
+     "all": [
+      [
+       "sign*",
+       "dastakhat",
+       "dastkhat",
+       "dastakhat*",
+       "dastkhat*",
+       "hastakshar",
+       "signature"
+      ],
+      [
+       "dafan*",
+       "dafn*",
+       "kabr*",
+       "kabar*",
+       "antim sanskar",
+       "burial",
+       "funeral",
+       "janaza*",
+       "janaaza*",
+       "register"
+      ]
+     ]
+    },
+    {
+     "id": "clergyman_signed",
+     "all": [
+      [
+       "paadri",
+       "padri",
+       "pujari",
+       "priest",
+       "clergyman",
+       "church",
+       "dharmguru"
+      ]
+     ]
+    },
+    {
+     "id": "undertaker_signed",
+     "all": [
+      [
+       "kafan*",
+       "kaphan*",
+       "undertaker",
+       "dafan*",
+       "dafn*",
+       "taboot",
+       "tabut",
+       "coffin",
+       "antim sanskar"
+      ]
+     ]
+    },
+    {
+     "id": "scrooge_signed",
+     "all": [
+      [
+       "scrooge"
+      ],
+      [
+       "sign*",
+       "dastakhat",
+       "dastkhat",
+       "dastakhat*",
+       "dastkhat*",
+       "hastakshar",
+       "signature"
+      ]
+     ]
+    },
+    {
+     "id": "scrooge_name_trusted",
+     "all": [
+      [
+       "naam",
+       "name"
+      ],
+      [
+       "bharosa",
+       "bharose",
+       "bharos*",
+       "vishwas*",
+       "vishvas*",
+       "izzat",
+       "saakh",
+       "sakh",
+       "trust*",
+       "valu*",
+       "keemat",
+       "kimat",
+       "credit*"
+      ]
+     ]
+    }
+   ],
+   "translate_terms": [
+    [
+     "clergyman"
+    ],
+    [
+     "undertaker"
+    ],
+    [
+     "mourner*"
+    ],
+    [
+     "burial"
+    ]
+   ],
+   "max_english": 1,
+   "blocks": [
+    "Marley was dead: to begin with. There is no doubt whatever about that. The register of his burial was signed by the clergyman, the clerk, the undertaker, and the chief mourner. Scrooge signed it: and Scrooge’s name was good upon ’Change, for anything he chose to put his hand to. Old Marley was as dead as a door-nail."
+   ],
+   "numbers": [],
+   "dialogue": false,
+   "context": null
+  },
+  {
+   "id": "carol-marley-dead-hinglish-keep",
+   "book": "A Christmas Carol",
+   "author": "Charles Dickens",
+   "gutenberg": 46,
+   "forbidden": [
+    "Tiny Tim",
+    "Fezziwig",
+    "Belle",
+    "Ghost of Christmas",
+    "Cratchit",
+    "Fred"
+   ],
+   "kind": "translate",
+   "lang": "hi-latn",
+   "level": "B1",
+   "names": [
+    "Marley",
+    "Scrooge"
+   ],
+   "name_forms": {
+    "Marley": [
+     "Marley"
+    ],
+    "Scrooge": [
+     "Scrooge"
+    ]
+   },
+   "facts": [
+    {
+     "id": "marley_is_dead",
+     "all": [
+      [
+       "marley"
+      ],
+      [
+       "mar",
+       "mara",
+       "mare",
+       "maut",
+       "mout",
+       "guzar*",
+       "dead",
+       "mrit*",
+       "intekal*",
+       "intaqal*"
+      ]
+     ]
+    },
+    {
+     "id": "burial_paper_signed",
+     "all": [
+      [
+       "sign*",
+       "dastakhat",
+       "dastkhat",
+       "dastakhat*",
+       "dastkhat*",
+       "hastakshar",
+       "signature"
+      ],
+      [
+       "dafan*",
+       "dafn*",
+       "kabr*",
+       "kabar*",
+       "antim sanskar",
+       "burial",
+       "funeral",
+       "janaza*",
+       "janaaza*",
+       "register"
+      ]
+     ]
+    },
+    {
+     "id": "clergyman_signed",
+     "all": [
+      [
+       "paadri",
+       "padri",
+       "pujari",
+       "priest",
+       "clergyman",
+       "church",
+       "dharmguru"
+      ]
+     ]
+    },
+    {
+     "id": "undertaker_signed",
+     "all": [
+      [
+       "kafan*",
+       "kaphan*",
+       "undertaker",
+       "dafan*",
+       "dafn*",
+       "taboot",
+       "tabut",
+       "coffin",
+       "antim sanskar"
+      ]
+     ]
+    },
+    {
+     "id": "scrooge_signed",
+     "all": [
+      [
+       "scrooge"
+      ],
+      [
+       "sign*",
+       "dastakhat",
+       "dastkhat",
+       "dastakhat*",
+       "dastkhat*",
+       "hastakshar",
+       "signature"
+      ]
+     ]
+    },
+    {
+     "id": "scrooge_name_trusted",
+     "all": [
+      [
+       "naam",
+       "name"
+      ],
+      [
+       "bharosa",
+       "bharose",
+       "bharos*",
+       "vishwas*",
+       "vishvas*",
+       "izzat",
+       "saakh",
+       "sakh",
+       "trust*",
+       "valu*",
+       "keemat",
+       "kimat",
+       "credit*"
+      ]
+     ]
+    }
+   ],
+   "keep_terms": true,
+   "key_terms": [
+    [
+     "register"
+    ],
+    [
+     "clergyman"
+    ],
+    [
+     "undertaker"
+    ],
+    [
+     "mourner*"
+    ],
+    [
+     "burial"
+    ]
+   ],
+   "min_kept": 2,
+   "blocks": [
+    "Marley was dead: to begin with. There is no doubt whatever about that. The register of his burial was signed by the clergyman, the clerk, the undertaker, and the chief mourner. Scrooge signed it: and Scrooge’s name was good upon ’Change, for anything he chose to put his hand to. Old Marley was as dead as a door-nail."
+   ],
+   "numbers": [],
+   "dialogue": false,
+   "context": null
+  },
+  {
+   "id": "carol-marley-dead-hi-keep",
+   "book": "A Christmas Carol",
+   "author": "Charles Dickens",
+   "gutenberg": 46,
+   "forbidden": [
+    "Tiny Tim",
+    "Fezziwig",
+    "Belle",
+    "Ghost of Christmas",
+    "Cratchit",
+    "Fred",
+    "टिम",
+    "क्रैचिट",
+    "फ्रेड"
+   ],
+   "kind": "translate",
+   "lang": "hi",
+   "level": "B1",
+   "names": [
+    "Marley",
+    "Scrooge"
+   ],
+   "name_forms": {
+    "Marley": [
+     "मार्ले",
+     "मारले",
+     "मार्ली",
+     "Marley"
+    ],
+    "Scrooge": [
+     "स्क्रूज",
+     "स्क्रुज",
+     "Scrooge"
+    ]
+   },
+   "facts": [
+    {
+     "id": "marley_is_dead",
+     "all": [
+      [
+       "मार्ले",
+       "मारले",
+       "मार्ली",
+       "marley"
+      ],
+      [
+       "मर*",
+       "मृत*",
+       "मौत",
+       "देहांत",
+       "गुजर*"
+      ]
+     ]
+    },
+    {
+     "id": "burial_paper_signed",
+     "all": [
+      [
+       "दस्तखत",
+       "हस्ताक्षर",
+       "साइन",
+       "sign*",
+       "signature"
+      ],
+      [
+       "दफन",
+       "कब्र",
+       "अंतिम संस्कार",
+       "अंत्येष्टि",
+       "जनाजा",
+       "burial",
+       "register",
+       "funeral"
+      ]
+     ]
+    },
+    {
+     "id": "clergyman_signed",
+     "all": [
+      [
+       "पादरी",
+       "पुजारी",
+       "धर्मगुरु",
+       "चर्च",
+       "clergyman",
+       "priest",
+       "church"
+      ]
+     ]
+    },
+    {
+     "id": "undertaker_signed",
+     "all": [
+      [
+       "कफन",
+       "दफन",
+       "अंतिम संस्कार",
+       "कब्र",
+       "ताबूत",
+       "undertaker",
+       "coffin",
+       "burial"
+      ]
+     ]
+    },
+    {
+     "id": "scrooge_signed",
+     "all": [
+      [
+       "स्क्रूज",
+       "स्क्रुज",
+       "scrooge"
+      ],
+      [
+       "दस्तखत",
+       "हस्ताक्षर",
+       "साइन",
+       "sign*",
+       "signature"
+      ]
+     ]
+    },
+    {
+     "id": "scrooge_name_trusted",
+     "all": [
+      [
+       "नाम",
+       "name"
+      ],
+      [
+       "भरोसा",
+       "भरोसे",
+       "विश्वास*",
+       "इज्जत",
+       "साख",
+       "कीमत",
+       "मूल्य",
+       "सही",
+       "भरोसे*",
+       "trust*",
+       "credit*",
+       "valu*"
+      ]
+     ]
+    }
+   ],
+   "keep_terms": true,
+   "key_terms": [
+    [
+     "register"
+    ],
+    [
+     "clergyman"
+    ],
+    [
+     "undertaker"
+    ],
+    [
+     "mourner*"
+    ],
+    [
+     "burial"
+    ]
+   ],
+   "min_kept": 2,
+   "blocks": [
+    "Marley was dead: to begin with. There is no doubt whatever about that. The register of his burial was signed by the clergyman, the clerk, the undertaker, and the chief mourner. Scrooge signed it: and Scrooge’s name was good upon ’Change, for anything he chose to put his hand to. Old Marley was as dead as a door-nail."
+   ],
+   "numbers": [],
+   "dialogue": false,
+   "context": null
+  },
+  {
+   "id": "alice-tired-th",
+   "book": "Alice's Adventures in Wonderland",
+   "author": "Lewis Carroll",
+   "gutenberg": 11,
+   "forbidden": [
+    "Queen",
+    "Hatter",
+    "Cheshire",
+    "Caterpillar",
+    "Duchess",
+    "Dodo",
+    "ราชินี",
+    "ช่างทำหมวก",
+    "ดัชเชส"
+   ],
+   "kind": "translate",
+   "lang": "th",
+   "level": "A2",
+   "names": [
+    "Alice"
+   ],
+   "name_forms": {
+    "Alice": [
+     "Alice",
+     "อลิซ",
+     "อะลิซ",
+     "แอลิซ",
+     "อลิส"
+    ]
+   },
+   "dialogue": true,
+   "facts": [
+    {
+     "id": "tired",
+     "all": [
+      [
+       "เบื่อ",
+       "เหนื่อย",
+       "ล้า"
+      ]
+     ]
+    },
+    {
+     "id": "sister",
+     "all": [
+      [
+       "พี่สาว",
+       "พี่"
+      ]
+     ]
+    },
+    {
+     "id": "nothing_to_do",
+     "all": [
+      [
+       "ไม่มีอะไร",
+       "ไม่ได้ทำอะไร",
+       "ว่าง"
+      ]
+     ]
+    },
+    {
+     "id": "book_no_pictures",
+     "all": [
+      [
+       "หนังสือ"
+      ],
+      [
+       "รูป",
+       "ภาพ"
+      ]
+     ]
+    },
+    {
+     "id": "no_conversations",
+     "all": [
+      [
+       "สนทนา",
+       "คำพูด",
+       "บทพูด",
+       "พูดคุย"
+      ]
+     ]
+    },
+    {
+     "id": "hot_sleepy",
+     "all": [
+      [
+       "ร้อน"
+      ],
+      [
+       "ง่วง",
+       "เพลีย",
+       "เหนื่อย",
+       "ซึม"
+      ]
+     ]
+    },
+    {
+     "id": "daisy_chain",
+     "all": [
+      [
+       "เดซี่",
+       "เดซี",
+       "ดอกไม้"
+      ]
+     ]
+    },
+    {
+     "id": "white_rabbit",
+     "all": [
+      [
+       "กระต่าย"
+      ],
+      [
+       "ขาว"
+      ]
+     ]
+    },
+    {
+     "id": "pink_eyes",
+     "all": [
+      [
+       "ตา"
+      ],
+      [
+       "ชมพู"
+      ]
+     ]
+    }
+   ],
+   "translate_terms": [
+    [
+     "daisy*",
+     "daisies"
+    ],
+    [
+     "book"
+    ],
+    [
+     "picture*"
+    ],
+    [
+     "rabbit"
+    ]
+   ],
+   "max_english": 0,
+   "blocks": [
+    "Alice was beginning to get very tired of sitting by her sister on the bank, and of having nothing to do: once or twice she had peeped into the book her sister was reading, but it had no pictures or conversations in it, “and what is the use of a book,” thought Alice “without pictures or conversations?”",
+    "So she was considering in her own mind (as well as she could, for the hot day made her feel very sleepy and stupid), whether the pleasure of making a daisy-chain would be worth the trouble of getting up and picking the daisies, when suddenly a White Rabbit with pink eyes ran close by her."
+   ],
+   "numbers": [],
+   "context": null
+  },
+  {
+   "id": "alice-tired-th-keep",
+   "book": "Alice's Adventures in Wonderland",
+   "author": "Lewis Carroll",
+   "gutenberg": 11,
+   "forbidden": [
+    "Queen",
+    "Hatter",
+    "Cheshire",
+    "Caterpillar",
+    "Duchess",
+    "Dodo",
+    "ราชินี",
+    "ช่างทำหมวก",
+    "ดัชเชส"
+   ],
+   "kind": "translate",
+   "lang": "th",
+   "level": "A2",
+   "names": [
+    "Alice"
+   ],
+   "name_forms": {
+    "Alice": [
+     "Alice",
+     "อลิซ",
+     "อะลิซ",
+     "แอลิซ",
+     "อลิส"
+    ]
+   },
+   "dialogue": true,
+   "facts": [
+    {
+     "id": "tired",
+     "all": [
+      [
+       "เบื่อ",
+       "เหนื่อย",
+       "ล้า"
+      ]
+     ]
+    },
+    {
+     "id": "sister",
+     "all": [
+      [
+       "พี่สาว",
+       "พี่",
+       "sister"
+      ]
+     ]
+    },
+    {
+     "id": "nothing_to_do",
+     "all": [
+      [
+       "ไม่มีอะไร",
+       "ไม่ได้ทำอะไร",
+       "ว่าง"
+      ]
+     ]
+    },
+    {
+     "id": "book_no_pictures",
+     "all": [
+      [
+       "หนังสือ",
+       "book"
+      ],
+      [
+       "รูป",
+       "ภาพ",
+       "picture*"
+      ]
+     ]
+    },
+    {
+     "id": "no_conversations",
+     "all": [
+      [
+       "สนทนา",
+       "คำพูด",
+       "บทพูด",
+       "พูดคุย",
+       "conversation*",
+       "dialogue*"
+      ]
+     ]
+    },
+    {
+     "id": "hot_sleepy",
+     "all": [
+      [
+       "ร้อน"
+      ],
+      [
+       "ง่วง",
+       "เพลีย",
+       "เหนื่อย",
+       "ซึม"
+      ]
+     ]
+    },
+    {
+     "id": "daisy_chain",
+     "all": [
+      [
+       "เดซี่",
+       "เดซี",
+       "ดอกไม้",
+       "daisy*",
+       "daisies"
+      ]
+     ]
+    },
+    {
+     "id": "white_rabbit",
+     "all": [
+      [
+       "กระต่าย",
+       "rabbit"
+      ],
+      [
+       "ขาว",
+       "white"
+      ]
+     ]
+    },
+    {
+     "id": "pink_eyes",
+     "all": [
+      [
+       "ตา",
+       "eye*"
+      ],
+      [
+       "ชมพู",
+       "pink"
+      ]
+     ]
+    }
+   ],
+   "keep_terms": true,
+   "key_terms": [
+    [
+     "daisy*",
+     "daisies"
+    ],
+    [
+     "book"
+    ],
+    [
+     "picture*"
+    ],
+    [
+     "conversation*"
+    ],
+    [
+     "rabbit"
+    ],
+    [
+     "river bank",
+     "bank"
+    ]
+   ],
+   "min_kept": 2,
+   "blocks": [
+    "Alice was beginning to get very tired of sitting by her sister on the bank, and of having nothing to do: once or twice she had peeped into the book her sister was reading, but it had no pictures or conversations in it, “and what is the use of a book,” thought Alice “without pictures or conversations?”",
+    "So she was considering in her own mind (as well as she could, for the hot day made her feel very sleepy and stupid), whether the pleasure of making a daisy-chain would be worth the trouble of getting up and picking the daisies, when suddenly a White Rabbit with pink eyes ran close by her."
+   ],
+   "numbers": [],
+   "context": null
+  },
+  {
    "id": "alice-crocodile-verse",
    "book": "Alice's Adventures in Wonderland",
    "author": "Lewis Carroll",

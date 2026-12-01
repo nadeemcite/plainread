@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="460" viewBox="0 0 1200 460" role="img" aria-labelledby="t d">
   <title id="t">Results with gemma4:31b on Ollama</title>
-  <desc id="d">Eval accuracy 99.4% against a 92% bar, accepted. A Christmas Carol whole book at A2: 39 of 39 chunks passed. Alice in Wonderland whole book at A2: 33 of 35 chunks passed. Reading ease rose from 78.4 to 96.6 and from 79.7 to 93.8. Rare words fell from 7.9% to 4.4% and from 4.8% to 3.7%.</desc>
+  <desc id="d">Eval accuracy 99.5% against a 92% bar, accepted. A Christmas Carol whole book at A2: 39 of 39 chunks passed. Alice in Wonderland whole book at A2: 33 of 35 chunks passed. Reading ease rose from 78.4 to 96.6 and from 79.7 to 93.8. Rare words fell from 7.9% to 4.4% and from 4.8% to 3.7%.</desc>
   <defs>
     <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#22c55e"/><stop offset="1" stop-color="#14b8a6"/>
@@ -33,13 +33,13 @@
   <g transform="translate(120 175)">
     <circle r="56" fill="none" stroke="#2a3358" stroke-width="14"/>
     <circle r="56" fill="none" stroke="url(#g1)" stroke-width="14" stroke-linecap="round"
-            stroke-dasharray="337.3 351.9" transform="rotate(-90)"/>
+            stroke-dasharray="350.1 351.9" transform="rotate(-90)"/>
     <!-- 92% bar marker -->
     <line x1="0" y1="-66" x2="0" y2="-46" stroke="#fde047" stroke-width="3" transform="rotate(331.2)"/>
-    <text y="10" text-anchor="middle" class="big">99.4%</text>
+    <text y="10" text-anchor="middle" class="big">99.5%</text>
   </g>
   <text x="200" y="140" class="h">Eval accuracy</text>
-  <text x="200" y="164" class="s">15 passages × 3 runs</text>
+  <text x="200" y="164" class="s">20 passages × 3 runs</text>
   <text x="200" y="186" class="s">yellow mark = 92% bar</text>
   <rect x="200" y="204" width="104" height="28" rx="14" fill="#14532d"/>
   <text x="252" y="223" text-anchor="middle" font-size="14" font-weight="700" fill="#86efac">ACCEPTED</text>

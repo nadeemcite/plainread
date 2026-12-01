@@ -391,6 +391,31 @@ def run_checks(reply: str, ctx: CheckContext) -> CheckResult:
     return res
 
 
+# Common Hindi grammar words as they are typed in Roman letters. "the" is left out
+# on purpose, and so are "to" and "use" (they are also English).
+HINGLISH_MARKERS = {
+    "hai", "hain", "tha", "thi", "thay", "ka", "ki", "ke", "ko", "se", "mein", "main",
+    "aur", "nahi", "nahin", "bhi", "ek", "yeh", "ye", "woh", "wo", "vo", "par", "pe",
+    "jo", "kya", "kuch", "sab", "uska", "uski", "uske", "unka", "unki", "unke", "apne",
+    "apni", "apna", "hua", "hui", "hue", "gaya", "gayi", "gaye", "diya", "liya", "kar",
+    "karke", "raha", "rahi", "rahe", "tak", "bahut", "lekin", "magar", "toh", "hi",
+    "ne", "usne", "unhone", "isse", "jab", "tab", "phir", "koi", "kisi",
+}  # fmt: skip
+
+
+def hinglish_ok(text: str) -> bool:
+    """Hindi in Roman letters: mostly Latin script, with enough Hindi grammar words."""
+    letters = [c for c in text if c.isalpha()]
+    deva = len(re.findall(SCRIPTS["hi"], text))
+    if not letters or deva / len(letters) > 0.2:
+        return False
+    words = re.findall(r"[a-zA-Z]+", text.lower())
+    if not words:
+        return False
+    hindi = sum(1 for w in words if w in HINGLISH_MARKERS)
+    return hindi / len(words) >= 0.12
+
+
 def _has(text: str, form: str) -> bool:
     return (
         bool(form) and re.search(r"(?<!\w)" + re.escape(form) + r"(?!\w)", text, re.I) is not None
@@ -401,6 +426,8 @@ def language_ok(text: str, lang: str) -> bool:
     letters = [c for c in text if c.isalpha()]
     if not letters:
         return False
+    if lang == "hi-latn":
+        return hinglish_ok(text)
     script = SCRIPTS.get(lang)
     if script:
         n = len(re.findall(script, text))

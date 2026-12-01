@@ -110,7 +110,14 @@ class LLMClient:
 
         model = model or self.settings.model
         temperature = self.settings.temperature if temperature is None else temperature
-        kwargs: dict = {"model": model, "messages": messages, "temperature": temperature}
+        # stream=False on purpose: some OpenAI-compatible routers stream by default
+        # when the field is missing, and this client reads one JSON reply.
+        kwargs: dict = {
+            "model": model,
+            "messages": messages,
+            "temperature": temperature,
+            "stream": False,
+        }
         if max_tokens:
             kwargs["max_tokens"] = int(max_tokens)
         if json_mode and self.supports_json:
