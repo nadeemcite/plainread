@@ -142,7 +142,7 @@ class Rewriter:
         factor = 2.5 if self.settings.translating else 1.8
         if has_verse and self.settings.verse == "both":
             factor += 0.7
-        max_out = int(src_tokens * factor) + 200
+        max_out = self.settings.output_budget(int(src_tokens * factor) + 200)
         gl, st = GLOSSARY_BUDGET, STORY_BUDGET
         while True:
             user = self.user_prompt(chunk, blocks, memory, tail, gl, st)
@@ -276,7 +276,11 @@ class Rewriter:
         for attempt in range(2):
             try:
                 reply, usage = self.llm.chat(
-                    messages, model=model, temperature=0.2, max_tokens=1200, json_mode=True
+                    messages,
+                    model=model,
+                    temperature=0.2,
+                    max_tokens=s.memory_max_tokens,
+                    json_mode=True,
                 )
             except ContextTooLong:
                 warnings.append("memory update did not fit the context window")

@@ -62,3 +62,42 @@ def test_settings_hash_changes():
     c = load_settings(env={**ENV, "PLAINREAD_API_KEY": "other"}).settings_hash()
     assert a != b
     assert a == c
+
+
+def test_thinking_model_settings_default_to_old_behaviour():
+    s = load_settings(env={})
+    assert s.reasoning_effort is None
+    assert s.output_budget(380) == 380
+    assert s.memory_max_tokens == 1200
+    # Unchanged defaults must not change the hash of runs saved before these settings.
+    explicit = load_settings(env={"PLAINREAD_MAX_OUTPUT_FACTOR": "1.0"})
+    assert explicit.settings_hash() == s.settings_hash()
+
+
+def test_thinking_model_settings():
+    s = load_settings(
+        env={
+            "PLAINREAD_REASONING_EFFORT": " NONE ",
+            "PLAINREAD_MAX_OUTPUT_FACTOR": "1.5",
+            "PLAINREAD_MIN_OUTPUT_TOKENS": "600",
+            "PLAINREAD_MEMORY_MAX_TOKENS": "2000",
+        }
+    )
+    assert s.reasoning_effort == "none"
+    assert s.output_budget(200) == 600 and s.output_budget(1000) == 1500
+    assert s.memory_max_tokens == 2000
+    assert s.settings_hash() != load_settings(env={}).settings_hash()
+
+
+@pytest.mark.parametrize(
+    "env",
+    [
+        {"PLAINREAD_REASONING_EFFORT": "off"},
+        {"PLAINREAD_MAX_OUTPUT_FACTOR": "0"},
+        {"PLAINREAD_MIN_OUTPUT_TOKENS": "-1"},
+        {"PLAINREAD_MEMORY_MAX_TOKENS": "0"},
+    ],
+)
+def test_bad_thinking_model_settings(env):
+    with pytest.raises(ConfigError):
+        load_settings(env=env)

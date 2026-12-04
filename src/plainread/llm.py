@@ -10,7 +10,9 @@ import time
 
 log = logging.getLogger("plainread.llm")
 
-THINK_RE = re.compile(r"<think>.*?</think>", re.S | re.I)
+THINK_RE = re.compile(r"<(think|thinking|thought)>.*?</\1>", re.S | re.I)
+# Gemma 4 style thought channel, if a server passes it through in the reply text.
+CHANNEL_RE = re.compile(r"<\|channel>thought\b.*?(?:<channel\|>|\Z)", re.S)
 CONTEXT_WORDS = re.compile(
     r"context length|maximum context|context window|too many tokens|prompt is too long|"
     r"maximum number of tokens|exceeds the (model'?s )?(context|max)",
@@ -36,7 +38,7 @@ class ContextTooLong(Exception):
 
 
 def strip_think(text: str) -> str:
-    text = THINK_RE.sub("", text or "")
+    text = CHANNEL_RE.sub("", THINK_RE.sub("", text or ""))
     # An unclosed <think> at the start: drop up to the closing tag if any.
     if text.lstrip().lower().startswith("<think>"):
         end = text.lower().find("</think>")
@@ -85,6 +87,7 @@ class LLMClient:
         self.client = client
         self.limiter = RateLimiter(settings.rpm, sleep=sleep)
         self.supports_json = True
+        self.supports_reasoning = True
 
     def check(self) -> None:
         """Tiny request to check URL, key and model. Raises LLMRejected / LLMError."""
@@ -119,7 +122,9 @@ class LLMClient:
             "stream": False,
         }
         if max_tokens:
-            kwargs["max_tokens"] = int(max_tokens)
+            kwargs["max_tokens"] = max(int(max_tokens), self.settings.min_output_tokens)
+        if self.settings.reasoning_effort and self.supports_reasoning:
+            kwargs["reasoning_effort"] = self.settings.reasoning_effort
         if json_mode and self.supports_json:
             kwargs["response_format"] = {"type": "json_object"}
 
@@ -133,6 +138,11 @@ class LLMClient:
                 msg = _err_text(e)
                 if CONTEXT_WORDS.search(msg):
                     raise ContextTooLong(msg) from e
+                if "reasoning_effort" in kwargs and re.search(r"reasoning|think", msg, re.I):
+                    log.warning("server rejected reasoning_effort; continuing without it")
+                    self.supports_reasoning = False
+                    kwargs.pop("reasoning_effort")
+                    continue
                 if "response_format" in kwargs and re.search(r"response_format|json", msg, re.I):
                     log.debug("server does not support response_format; retrying without it")
                     self.supports_json = False
@@ -190,12 +200,22 @@ class LLMClient:
                 "finish_reason": getattr(choice, "finish_reason", None),
             }
             log.debug(
-                "call model=%s in=%s out=%s %.1fs",
+                "call model=%s in=%s out=%s %.1fs finish=%s",
                 model,
                 usage["prompt_tokens"],
                 usage["completion_tokens"],
                 seconds,
+                usage["finish_reason"],
             )
+            if (
+                not text
+                and usage["finish_reason"] == "length"
+                and kwargs.get("max_tokens", 0) > 100
+            ):
+                log.warning(
+                    "empty reply: the model used the whole output budget. A thinking model? "
+                    "Set PLAINREAD_REASONING_EFFORT=none or PLAINREAD_MIN_OUTPUT_TOKENS."
+                )
             return text, usage
 
 
