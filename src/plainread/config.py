@@ -75,6 +75,8 @@ class Settings:
     max_output_factor: float = 1.0  # multiplies the output budget of a rewrite call
     min_output_tokens: int = 0  # no call gets a smaller output budget than this
     memory_max_tokens: int = 1200  # output budget of the memory update call
+    # Ollama only: unload the model after every N calls so its cache memory is freed.
+    ollama_unload_every: int = 0
 
     level: str = "B1"
     lang: str | None = None
@@ -206,6 +208,7 @@ def load_settings(
         max_output_factor=_env_num(env, "PLAINREAD_MAX_OUTPUT_FACTOR", float, 1.0),
         min_output_tokens=_env_num(env, "PLAINREAD_MIN_OUTPUT_TOKENS", int, 0),
         memory_max_tokens=_env_num(env, "PLAINREAD_MEMORY_MAX_TOKENS", int, 1200),
+        ollama_unload_every=_env_num(env, "PLAINREAD_OLLAMA_UNLOAD_EVERY", int, 0),
     )
     for key, val in overrides.items():
         if val is None:
@@ -242,6 +245,8 @@ def validate(s: Settings) -> None:
         raise ConfigError("PLAINREAD_MIN_OUTPUT_TOKENS must be 0 or more")
     if s.memory_max_tokens < 1:
         raise ConfigError("PLAINREAD_MEMORY_MAX_TOKENS must be 1 or more")
+    if s.ollama_unload_every < 0:
+        raise ConfigError("PLAINREAD_OLLAMA_UNLOAD_EVERY must be 0 or more")
     if s.max_chunk_tokens < 100:
         raise ConfigError("--max-chunk-tokens must be at least 100")
     if s.lang:
