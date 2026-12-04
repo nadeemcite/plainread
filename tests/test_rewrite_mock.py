@@ -226,3 +226,26 @@ def test_first_chunk_prompt_defaults(setup, tmp_path):
     user = fake.calls[0]["messages"][1]["content"]
     assert "This is the start of the book." in user
     assert re.search(r"<previous_text>\n.*\n\(none\)\n</previous_text>", user)
+
+
+class BudgetLLM(FakeLLM):
+    """Records the max_tokens each kind of call was given."""
+
+    def __init__(self):
+        super().__init__()
+        self.budgets: list[tuple[str, int]] = []
+
+    def chat(self, messages, **kw):
+        kind = "memory" if messages[0]["content"].startswith("You keep reading") else "rewrite"
+        self.budgets.append((kind, kw.get("max_tokens")))
+        return super().chat(messages, **kw)
+
+
+def test_output_budgets_are_configurable(setup, tmp_path):
+    base, memory_base = BudgetLLM(), 1200
+    run(setup, tmp_path / "a", base, sample=1)
+    s = load_settings(env={}, max_output_factor=2.0, memory_max_tokens=2000)
+    wide = BudgetLLM()
+    run(setup, tmp_path / "b", wide, sample=1, settings=s)
+    assert base.budgets[1] == ("memory", memory_base)
+    assert wide.budgets == [("rewrite", base.budgets[0][1] * 2), ("memory", 2000)]

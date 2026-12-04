@@ -51,6 +51,7 @@ LANGUAGE_ALIASES = {"hinglish": "hi-latn", "hi-latin": "hi-latn", "hi_latn": "hi
 
 FORMATS = ("epub", "md", "html", "pdf")
 VERSE_MODES = ("keep", "rewrite", "both")
+REASONING_EFFORTS = ("none", "minimal", "low", "medium", "high")
 
 
 class ConfigError(Exception):
@@ -69,6 +70,11 @@ class Settings:
     rpm: int = 0
     price_in: float = 0.0
     price_out: float = 0.0
+    # Thinking ("reasoning") models. The defaults send nothing new and change no budget.
+    reasoning_effort: str | None = None  # sent as `reasoning_effort` when set
+    max_output_factor: float = 1.0  # multiplies the output budget of a rewrite call
+    min_output_tokens: int = 0  # no call gets a smaller output budget than this
+    memory_max_tokens: int = 1200  # output budget of the memory update call
 
     level: str = "B1"
     lang: str | None = None
@@ -92,6 +98,10 @@ class Settings:
         fields["api_key"] = "***set***" if self.api_key else None
         inner = ", ".join(f"{k}={v!r}" for k, v in fields.items())
         return f"Settings({inner})"
+
+    def output_budget(self, tokens: int) -> int:
+        """max_tokens for a rewrite call, with the configured headroom."""
+        return max(int(tokens * self.max_output_factor), self.min_output_tokens)
 
     @property
     def effective_judge_model(self) -> str:
@@ -137,6 +147,15 @@ class Settings:
         }
         if self.keep_terms:  # only when on, so older saved runs keep their hash
             data["keep_terms"] = True
+        for name in (
+            "reasoning_effort",
+            "max_output_factor",
+            "min_output_tokens",
+            "memory_max_tokens",
+        ):
+            value = getattr(self, name)
+            if value != getattr(type(self), name):
+                data[name] = value
         return hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
 
     def public_dict(self) -> dict:
@@ -183,6 +202,10 @@ def load_settings(
         rpm=_env_num(env, "PLAINREAD_RPM", int, 0),
         price_in=_env_num(env, "PLAINREAD_PRICE_IN", float, 0.0),
         price_out=_env_num(env, "PLAINREAD_PRICE_OUT", float, 0.0),
+        reasoning_effort=env.get("PLAINREAD_REASONING_EFFORT") or None,
+        max_output_factor=_env_num(env, "PLAINREAD_MAX_OUTPUT_FACTOR", float, 1.0),
+        min_output_tokens=_env_num(env, "PLAINREAD_MIN_OUTPUT_TOKENS", int, 0),
+        memory_max_tokens=_env_num(env, "PLAINREAD_MEMORY_MAX_TOKENS", int, 1200),
     )
     for key, val in overrides.items():
         if val is None:
@@ -206,6 +229,19 @@ def validate(s: Settings) -> None:
         raise ConfigError(f"Unknown format(s): {', '.join(bad)}. Use any of {', '.join(FORMATS)}")
     if s.verse not in VERSE_MODES:
         raise ConfigError(f"--verse must be one of {', '.join(VERSE_MODES)}")
+    if s.reasoning_effort:
+        s.reasoning_effort = s.reasoning_effort.strip().lower()
+        if s.reasoning_effort not in REASONING_EFFORTS:
+            raise ConfigError(
+                f"PLAINREAD_REASONING_EFFORT must be one of {', '.join(REASONING_EFFORTS)}, "
+                f"got {s.reasoning_effort!r}"
+            )
+    if s.max_output_factor <= 0:
+        raise ConfigError("PLAINREAD_MAX_OUTPUT_FACTOR must be more than 0")
+    if s.min_output_tokens < 0:
+        raise ConfigError("PLAINREAD_MIN_OUTPUT_TOKENS must be 0 or more")
+    if s.memory_max_tokens < 1:
+        raise ConfigError("PLAINREAD_MEMORY_MAX_TOKENS must be 1 or more")
     if s.max_chunk_tokens < 100:
         raise ConfigError("--max-chunk-tokens must be at least 100")
     if s.lang:

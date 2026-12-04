@@ -126,3 +126,58 @@ def test_requests_ask_for_a_non_streamed_reply():
     c, _ = client([ok("done")])
     c.chat([{"role": "user", "content": "x"}])
     assert c.client.kwargs[0]["stream"] is False
+
+
+def test_reasoning_effort_sent_only_when_set():
+    c, _ = client([ok()])
+    c.chat([{"role": "user", "content": "x"}], max_tokens=50)
+    assert "reasoning_effort" not in c.client.kwargs[0]
+    assert c.client.kwargs[0]["max_tokens"] == 50
+    c, _ = client([ok()], PLAINREAD_REASONING_EFFORT="None")
+    c.chat([{"role": "user", "content": "x"}])
+    assert c.client.kwargs[0]["reasoning_effort"] == "none"
+
+
+def test_reasoning_effort_fallback():
+    e = openai.BadRequestError(
+        "err", response=_resp(400), body={"error": {"message": "unknown field reasoning_effort"}}
+    )
+    c, _ = client([e, ok("done")], PLAINREAD_REASONING_EFFORT="none")
+    assert c.chat([{"role": "user", "content": "x"}])[0] == "done"
+    assert "reasoning_effort" not in c.client.kwargs[1]
+    assert c.supports_reasoning is False
+
+
+def test_min_output_tokens_floor():
+    c, _ = client([ok()], PLAINREAD_MIN_OUTPUT_TOKENS="4000")
+    c.chat([{"role": "user", "content": "x"}], max_tokens=60)
+    assert c.client.kwargs[0]["max_tokens"] == 4000
+
+
+def test_temperature_is_always_sent():
+    # Some local models default to 1.0 when the field is missing.
+    c, _ = client([ok(), ok()])
+    c.chat([{"role": "user", "content": "x"}])
+    c.chat([{"role": "user", "content": "x"}], temperature=0.0)
+    assert [k["temperature"] for k in c.client.kwargs] == [0.3, 0.0]
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "<think>a</think>done",
+        "<thought>a</thought>done",
+        "<|channel>thought\nplan<channel|>done",
+    ],
+)
+def test_leftover_thinking_is_stripped(raw):
+    c, _ = client([ok(raw)])
+    assert c.chat([{"role": "user", "content": "x"}])[0] == "done"
+
+
+def test_empty_length_reply_warns(caplog):
+    r = ok("")
+    r.choices[0].finish_reason = "length"
+    c, _ = client([r])
+    c.chat([{"role": "user", "content": "x"}], max_tokens=500)
+    assert "output budget" in caplog.text
