@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import random
 import re
 import threading
 import time
+import urllib.request
 
 log = logging.getLogger("plainread.llm")
 
@@ -72,7 +74,7 @@ class RateLimiter:
 
 
 class LLMClient:
-    def __init__(self, settings, client=None, sleep=time.sleep):
+    def __init__(self, settings, client=None, sleep=time.sleep, post=None):
         self.settings = settings
         self.sleep = sleep
         if client is None:
@@ -88,6 +90,9 @@ class LLMClient:
         self.limiter = RateLimiter(settings.rpm, sleep=sleep)
         self.supports_json = True
         self.supports_reasoning = True
+        self.post = post or _post_json
+        self.done_calls = 0
+        self.count_lock = threading.Lock()
 
     def check(self) -> None:
         """Tiny request to check URL, key and model. Raises LLMRejected / LLMError."""
@@ -216,7 +221,32 @@ class LLMClient:
                     "empty reply: the model used the whole output budget. A thinking model? "
                     "Set PLAINREAD_REASONING_EFFORT=none or PLAINREAD_MIN_OUTPUT_TOKENS."
                 )
+            self._maybe_unload(model)
             return text, usage
+
+    def _maybe_unload(self, model: str) -> None:
+        """Ollama only (opt-in): unload after every N calls. The next call loads it again."""
+        every = self.settings.ollama_unload_every
+        if not every:
+            return
+        with self.count_lock:
+            self.done_calls += 1
+            if self.done_calls % every:
+                return
+        root = (self.settings.base_url or "").rstrip("/").removesuffix("/v1")
+        try:
+            self.post(f"{root}/api/generate", {"model": model, "keep_alive": 0})
+            log.debug("unloaded %s after %d calls", model, self.done_calls)
+        except (OSError, ValueError) as e:  # not Ollama, or it is busy: carry on
+            log.debug("unload failed: %s", type(e).__name__)
+
+
+def _post_json(url: str, data: dict) -> None:
+    req = urllib.request.Request(
+        url, json.dumps(data).encode(), {"Content-Type": "application/json"}
+    )
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        resp.read()
 
 
 def _err_text(e) -> str:

@@ -181,3 +181,25 @@ def test_empty_length_reply_warns(caplog):
     c, _ = client([r])
     c.chat([{"role": "user", "content": "x"}], max_tokens=500)
     assert "output budget" in caplog.text
+
+
+def test_ollama_unload_every_n_calls():
+    c, _ = client([ok()] * 5, PLAINREAD_OLLAMA_UNLOAD_EVERY="2", PLAINREAD_MODEL="m")
+    posts = []
+    c.post = lambda url, data: posts.append((url, data))
+    for _ in range(5):
+        c.chat([{"role": "user", "content": "x"}])
+    assert posts == [("http://localhost/api/generate", {"model": "m", "keep_alive": 0})] * 2
+
+
+def test_ollama_unload_is_off_by_default_and_failures_are_ignored():
+    c, _ = client([ok()])
+    c.post = lambda url, data: pytest.fail("must not be called")
+    c.chat([{"role": "user", "content": "x"}])
+
+    def refuse(url, data):
+        raise OSError("not ollama")
+
+    c, _ = client([ok("done")], PLAINREAD_OLLAMA_UNLOAD_EVERY="1")
+    c.post = refuse
+    assert c.chat([{"role": "user", "content": "x"}])[0] == "done"
