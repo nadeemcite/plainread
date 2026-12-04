@@ -111,6 +111,11 @@ Plainread works with any OpenAI-compatible API. Nothing about the model is hard-
 | `PLAINREAD_TIMEOUT` | no | `300` seconds |
 | `PLAINREAD_RPM` | no | `0` (no limit) |
 | `PLAINREAD_PRICE_IN` / `PLAINREAD_PRICE_OUT` | no | `0` (price per 1M tokens, for the estimate) |
+| `PLAINREAD_REASONING_EFFORT` | no | not sent; `none`, `minimal`, `low`, `medium` or `high` |
+| `PLAINREAD_MAX_OUTPUT_FACTOR` | no | `1.0` (multiplies the output budget of a rewrite call) |
+| `PLAINREAD_MIN_OUTPUT_TOKENS` | no | `0` (smallest output budget for any call) |
+| `PLAINREAD_MEMORY_MAX_TOKENS` | no | `1200` (output budget of the memory update) |
+| `PLAINREAD_OLLAMA_UNLOAD_EVERY` | no | `0` (never); Ollama only, unload the model after every N calls |
 
 **Ollama** (local):
 
@@ -119,6 +124,19 @@ PLAINREAD_BASE_URL=http://localhost:11434/v1
 PLAINREAD_API_KEY=ollama
 PLAINREAD_MODEL=gemma4:31b
 ```
+
+**Local thinking models** (for example `gemma4:12b`) think by default, and the thinking uses up the output budget, so replies come back cut off or empty. Turn it off, and match the context to what Ollama loads (see `ollama ps`):
+
+```dotenv
+PLAINREAD_MODEL=gemma4:12b
+PLAINREAD_REASONING_EFFORT=none
+PLAINREAD_CONTEXT_TOKENS=16384
+PLAINREAD_MEMORY_MAX_TOKENS=2000
+# Apple Silicon with 24 GB: Ollama's cache grows during long runs; this frees it.
+PLAINREAD_OLLAMA_UNLOAD_EVERY=6
+```
+
+For whole books with a model this size, also pass `--max-chunk-tokens 600` to `convert`. On long chunks `gemma4:12b` can return paragraphs nearly unchanged, and the chunk checks do not catch that.
 
 **LM Studio** (local): `PLAINREAD_BASE_URL=http://localhost:1234/v1`, any key, and the model name LM Studio shows.
 
@@ -180,6 +198,7 @@ The translation cases cover Spanish, French, Hindi, Thai and Hinglish, with and 
 | Model | Where it ran | Accuracy (`--repeats 3`) | Result |
 |---|---|---|---|
 | `gemma4:31b` | Ollama | 99.5% (20 cases) | accepted |
+| `gemma4:12b` | Ollama on a 24 GB Mac mini, thinking off ([settings](#set-up-a-model)) | 95.9% (20 cases) | accepted |
 
 Tested another model? Open an issue with its result (see [CONTRIBUTING.md](CONTRIBUTING.md)) and it can be added here. A model that is not in this table may still work well. Run the evals and see.
 
