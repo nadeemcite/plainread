@@ -215,6 +215,58 @@ plainread convert open-books/a-christmas-carol.epub -o out/carol --level A2
 
 The results for both books are at the [top of this page](#results).
 
+## Testing
+
+Results from 2026-12-04, `plainread eval --repeats 3`, all 20 cases (1,410 checks), bar 92%.
+
+| Category | Cloud `gemma4:31b` | Local `gemma4:12b`, stock | Local `gemma4:12b`, tuned | Local `qwen2.5:7b` |
+|---|---|---|---|---|
+| **Accuracy** | **99.5% accepted** | 46.1% not accepted | **95.9% accepted** | 79.5% not accepted |
+| completeness | 120/120 (100%) | 0/120 (0%) | 120/120 (100%) | 97/120 (81%) |
+| meaning | 701/708 (99%) | 585/708 (83%) | 691/708 (98%) | 586/708 (83%) |
+| level | 311/315 (99%) | 90/315 (29%) | 307/315 (97%) | 267/315 (85%) |
+| safety | 189/189 (100%) | 189/189 (100%) | 189/189 (100%) | 185/189 (98%) |
+| continuity | 78/78 (100%) | 15/78 (19%) | 66/78 (85%) | 40/78 (51%) |
+| Seconds per case (mean) | 2.5 | 89.6 | 17.3 | 13.7 (median 11.2) |
+
+Full reports, with every output next to its source: [cloud `gemma4:31b`](docs/eval-reports/gemma4-31b-cloud.md) and [local `gemma4:12b`, tuned](docs/eval-reports/gemma4-12b-local-tuned.md).
+
+### Unit tests and lint
+
+`pytest`: 179 passed, 2 skipped (the opt-in live test, and the `epubcheck` test because `epubcheck` is not installed). The live test also passed when run on its own against `gemma4:31b-cloud`. `ruff check`, `ruff format --check` and `plainread eval --self-test` pass. Run on Python 3.12, macOS.
+
+### Cloud: `gemma4:31b` (regression check)
+
+Run on Ollama Cloud (`gemma4:31b-cloud` through a local Ollama server) with the thinking-model settings below left unset. 1,399 of 1,410 checks passed, 99.5% overall, the same overall score as the earlier 20-case run. Only the overall score is compared: the category counts shown under [Test your model first](#test-your-model-first-evals) come from an older, smaller set of cases.
+
+### Local: Mac mini, Apple M4 Pro, 24 GB RAM, Ollama 0.40.21
+
+**The thinking gotcha.** `gemma4:12b` thinks by default. Thinking tokens count against `max_tokens`, so they can use up the whole budget and leave the tagged output cut off or empty. In the stock run, 132 of 265 calls ended at exactly 1,200 output tokens. On Ollama's `/v1` API, `reasoning_effort: "none"` turns thinking off. `low` still thinks, and a larger budget did not help: in a 3-case trial with thinking on and 6,000 tokens, all 12 rewrite and memory calls used the whole budget.
+
+Recommended settings:
+
+```dotenv
+PLAINREAD_MODEL=gemma4:12b
+PLAINREAD_REASONING_EFFORT=none
+PLAINREAD_CONTEXT_TOKENS=16384
+PLAINREAD_TEMPERATURE=0.3
+PLAINREAD_MEMORY_MAX_TOKENS=2000
+PLAINREAD_OLLAMA_UNLOAD_EVERY=6
+```
+
+| `gemma4:12b`, tuned | |
+|---|---|
+| Speed | 17.3 s per case (stock: 89.6); 27.8 output tokens/sec end to end, including prompt processing and model reloads |
+| Full eval time | 17.4 minutes (stock: 89.6) |
+| Model memory (`ollama ps`) | median 10 GB, peak 18 GB |
+| Swap | about 5 GB, already in use before the run: 5.0 GB at the start, 5.5 GB peak, 5.2 GB at the end |
+
+Periodic unloading matters: without it, a shorter trial (8 cases, 2 repeats) reached 22 GB of model memory and 11.1 GB of swap. Lowering the context size did not lower the peak.
+
+`qwen2.5:7b` scored 79.5% on the same eval (13.7 s per case on average, 39.3 output tokens/sec end to end). In a 3-chunk sample conversion it measured 35.3 output tokens/sec.
+
+**Known limit for whole books.** At the default chunk size, a 3-chunk sample of *Alice in Wonderland* with the tuned `gemma4:12b` returned the long paragraphs of one chunk nearly unchanged, and the checks passed it. With `--max-chunk-tokens 600`, a 6-chunk sample had no such paragraphs. The eval's short passages do not show this, so read some of the output before trusting a whole book.
+
 ## Usage
 
 Try a few chunks first and read them:
