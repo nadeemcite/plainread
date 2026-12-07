@@ -8,6 +8,11 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-22c55e" alt="MIT license"></a>
   <a href="#test-your-model-first-evals"><img src="https://img.shields.io/badge/eval%20gemma4%3A31b-99.5%25%20accepted-16a34a" alt="Eval with gemma4:31b: 99.5%, accepted"></a>
   <img src="https://img.shields.io/badge/levels-A2%20%C2%B7%20B1%20%C2%B7%20B2-a855f7" alt="Levels A2, B1, B2">
+  <a href="https://plainread.devnadeem.com"><img src="https://img.shields.io/badge/live%20demo-plainread.devnadeem.com-0ea5e9" alt="Live demo"></a>
+</p>
+
+<p align="center">
+  Try it in your browser: <a href="https://plainread.devnadeem.com">plainread.devnadeem.com</a> · Weekend Project #04
 </p>
 
 <p align="center">
