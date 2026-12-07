@@ -88,3 +88,8 @@ Where the build differs from [PLAN.md](PLAN.md), and why. Plainread was built wi
 ## Not done yet
 - `epubcheck` is not installed here; its optional test skips.
 - Opening the fake-model EPUB in Calibre or Apple Books by hand (M5) has not been done.
+
+## 2026-12-07: web demo live
+
+- The browser version is live at https://plainread.devnadeem.com (Weekend Project #04, launched 6 Dec 2026).
+- Open item: the privacy policy page on the web app needs a layout fix.
